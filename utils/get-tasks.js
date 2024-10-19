@@ -11,8 +11,17 @@ const exists = require('./exists-sync');
  * Helper to determine bootstrap level
  */
 const getBsLevel = (config, command) => {
+  // only a full app bootstrap has the factory that builds the _init service
+  const task = _.find(config.tooling, {id: command});
+  const cmds = _.flatten([
+    _.castArray(task?.cmd ?? []),
+    _.get(config, `events.pre-${command}`, []),
+    _.get(config, `events.post-${command}`, []),
+  ]);
+  if (task?.service === '_init' || _.some(cmds, cmd => _.has(cmd, '_init'))) return 'app';
+
   if (_.has(config, `tooling.${command}.level`)) return config.tooling[command].level;
-  else if (_.find(config.tooling, {id: command}).level) return _.find(config.tooling, {id: command}).level;
+  else if (task.level) return task.level;
   else return (!exists(config.composeCache)) ? 'app' : 'engine';
 };
 
