@@ -11,7 +11,7 @@ const fs = require('fs');
 module.exports = async (files, dir, landoComposeConfigDir = undefined, outputConfigFunction = undefined) => {
   const composeFilePaths = _(require('./normalize-files')(files, dir)).value();
   if (_.isEmpty(composeFilePaths)) {
-    return {};
+    return [];
   }
 
   if (undefined === outputConfigFunction) {
@@ -27,5 +27,5 @@ module.exports = async (files, dir, landoComposeConfigDir = undefined, outputCon
   const result = yaml.load(outputFile);
   fs.unlinkSync(outputFile);
 
-  return result;
+  return [result];
 };
