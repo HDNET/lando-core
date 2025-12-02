@@ -116,7 +116,7 @@ module.exports = {
 
       // Handle volumes
       const volumes = [
-        `${userConfRoot}:/lando:cached`,
+        `${userConfRoot}/keys:/lando/keys:cached`,
         `${globalScriptsDir}:/helpers`,
         `${entrypointScript}:/lando-entrypoint.sh`,
       ];
@@ -148,6 +148,8 @@ module.exports = {
         volumes.push(`${certpath}:/certs/cert.crt`);
         volumes.push(`${keypath}:/certs/cert.key`);
       }
+      // the proxy reads the certs of all app services from the paths they write into its config
+      volumes.push(`${userConfRoot}/certs:/lando/certs`);
 
       // Add in some more dirz if it makes sense
       if (home && _.get(_app, '_config.homeMount', true)) volumes.push(`${home}:/user:cached`);
