@@ -79,15 +79,35 @@ lando_info "Lando handing off to: $@"
 
 touch /tmp/lando-entrypoint-ran
 
+# Try using EXEC
+if [ -z ${LANDO_DROP_USER+x} ] && [ ! -z ${LANDO_NEEDS_EXEC+x} ]; then
+  lando_debug "Running command with exec..."
+  exec "$@" || tail -f /dev/null
+fi;
+
+# sh as PID 1 ignores the stop signal docker sends, TERM or the image STOPSIGNAL like QUIT for nginx and WINCH for httpd,
+# so pass it on to the command, otherwise docker kills everything after its timeout
+child=""
+stop_child() {
+  kill -"$1" "$child" 2>/dev/null || true
+  wait "$child" || true
+  exit 0
+}
+for signal in TERM INT QUIT WINCH; do trap "stop_child $signal" "$signal"; done
+
 # Try to DROP DOWN to another user if we can
 if [ ! -z ${LANDO_DROP_USER+x} ]; then
   lando_debug "Running command as ${LANDO_DROP_USER}..."
-  su ${LANDO_DROP_USER} -c "$@" || tail -f /dev/null
-# Try using EXEC
-elif [ ! -z ${LANDO_NEEDS_EXEC+x} ]; then
-  lando_debug "Running command with exec..."
-  exec "$@" || tail -f /dev/null
+  su ${LANDO_DROP_USER} -c "$@" &
 # Otherwise just run
 else
- "$@" || tail -f /dev/null
+  "$@" &
 fi;
+child=$!
+wait "$child" || true
+
+# keep the service alive when the command exits on its own, in the background so the trap still fires
+trap 'exit 0' TERM INT QUIT WINCH
+tail -f /dev/null &
+child=$!
+wait "$child"
