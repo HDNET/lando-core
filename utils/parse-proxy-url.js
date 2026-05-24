@@ -2,7 +2,6 @@
 'use strict';
 
 const _ = require('lodash');
-const url = require('url');
 
 module.exports = data => {
   // We add the protocol ourselves, so it can be parsed. We also change all *
@@ -12,15 +11,16 @@ module.exports = data => {
   // `hostname: foo.lndo.site:9000/path`) so we parse the hostname either way and
   // then let any explicit keys on the object win over what we parsed out.
   const hostname = _.isString(data) ? data : data.hostname;
-  const parsedUrl = url.parse(`http://${hostname}`.replace(/\*/g, '__wildcard__'));
+  const {port, pathname, hostname: parsedHostname} = new URL(`http://${hostname}`.replace(/\*/g, '__wildcard__'));
+  const parsedUrl = {hostname: parsedHostname, port, pathname};
   if (!_.isString(data)) {
     _.forEach(_.omit(data, ['hostname']), (value, key) => {
       if (!_.isNil(value)) parsedUrl[key] = value;
     });
   }
 
-  // If the port is null then set it to 80
-  if (_.isNil(parsedUrl.port)) parsedUrl.port = '80';
+  // If the port is empty then set it to 80
+  if (!parsedUrl.port) parsedUrl.port = '80';
 
   // Retranslate and send
   const defaults = {port: '80', pathname: '/', middlewares: []};
