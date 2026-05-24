@@ -5,19 +5,13 @@ const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const url = require('url');
 
 /** @typedef {import('./get-engine-config.types').EngineConfig} EngineConfig */
 
 // bin/lando and lib/cli.js print these without a stack trace
 const endpointError = message => Object.assign(new Error(message), {code: 'LANDO_DOCKER_ENDPOINT'});
 
-const setDockerHost = (hostname, port = 2376) => url.format({
-  protocol: 'tcp',
-  slashes: true,
-  hostname,
-  port,
-});
+const setDockerHost = (hostname, port = 2376) => `tcp://${hostname}:${port}`;
 
 /**
  * @param {string} file
