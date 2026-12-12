@@ -39,7 +39,8 @@ const getNetworkID = () => Object.entries(os.networkInterfaces())
  * @see https://github.com/ddev/ddev/blob/master/pkg/dockerutil/host_docker_internal.go
  *
  * @param {String} ideLocation one of "wsl2", "container", an ip address or falsy for autodetection
- * @return {Object} {extraHost, ip, mode, message} where extraHost is what to feed docker compose extra_hosts
+ * @return {Object} {extraHost, ip, mode, message, warning} where extraHost is what to feed docker compose extra_hosts
+ * and warning is true when a windows side ide will probably not be reachable
  */
 const resolve = ideLocation => {
   // 1. the user has told us exactly where to go
@@ -76,7 +77,12 @@ const resolve = ideLocation => {
   switch (mode) {
     // no network bridge at all, there is no internet and no path to windows, nothing we can do here
     case 'none':
-      return {extraHost: 'host-gateway', mode, message: 'wsl2 networkingMode=none, there is no network path to the windows host'};
+      return {
+        extraHost: 'host-gateway',
+        mode,
+        message: 'wsl2 networkingMode=none, there is no network path to the windows host',
+        warning: true,
+      };
 
     // wsl2 shares the windows network namespace so ask windows for its own reachable address
     // @NOTE: we also send bridged down this path, in bridged mode the default gateway is the physical router rather
@@ -89,12 +95,13 @@ const resolve = ideLocation => {
           extraHost: 'host-gateway',
           mode,
           message: `wsl2 networkingMode=${mode} but we could not determine the windows host ip`,
+          warning: true,
         };
       }
 
-      const loopback = mode === 'mirrored' && !require('./is-wsl-host-loopback-enabled')();
-      const caveat = loopback ? ', note that hostAddressLoopback=true is NOT set in .wslconfig' : '';
-      return {extraHost: ip, ip, mode, message: `wsl2 networkingMode=${mode} windows host is ${ip}${caveat}`};
+      const warning = mode === 'mirrored' && !require('./is-wsl-host-loopback-enabled')();
+      const caveat = warning ? ', note that hostAddressLoopback=true is NOT set in .wslconfig' : '';
+      return {extraHost: ip, ip, mode, message: `wsl2 networkingMode=${mode} windows host is ${ip}${caveat}`, warning};
     }
 
     // the default gateway is the network router so we need the hyper-v virtual switch that joins windows to wsl2
@@ -107,13 +114,13 @@ const resolve = ideLocation => {
       const fallback = require('./get-wsl-physical-ip')();
       const message = 'wsl2 networkingMode=virtioproxy but there is no "vEthernet (WSL)" hyper-v switch, a windows '
         + 'side ide cannot be reached. run your ide inside wsl2 instead and set xdebugIdeLocation: wsl2';
-      return fallback ? {extraHost: fallback, ip: fallback, mode, message} : {mode, message};
+      return fallback ? {extraHost: fallback, ip: fallback, mode, message, warning: true} : {mode, message, warning: true};
     }
 
     // nat, the default. the wsl2 default gateway _is_ the windows host eg the "vEthernet (WSL)" adapter
     default: {
       const ip = require('./get-wsl-nat-host-ip')();
-      if (!ip) return {mode, message: 'wsl2 networkingMode=nat but we could not determine the windows host ip'};
+      if (!ip) return {mode, message: 'wsl2 networkingMode=nat but we could not determine the windows host ip', warning: true};
       return {extraHost: ip, ip, mode, message: `wsl2 networkingMode=nat windows host is ${ip}`};
     }
   }

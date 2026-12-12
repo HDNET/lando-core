@@ -110,6 +110,7 @@ describe('get-host-lando-internal', () => {
       const result = getHostLandoInternal();
       expect(result.extraHost).to.equal('10.1.2.3');
       expect(result.message).to.not.contain('hostAddressLoopback');
+      expect(result.warning).to.be.false;
     });
 
     it('should call out a missing hostAddressLoopback in mirrored mode', () => {
@@ -118,7 +119,9 @@ describe('get-host-lando-internal', () => {
       stub(STUBBABLE.mirroredIP, '10.1.2.3');
       stub(STUBBABLE.loopback, false);
 
-      expect(getHostLandoInternal().message).to.contain('hostAddressLoopback');
+      const result = getHostLandoInternal();
+      expect(result.message).to.contain('hostAddressLoopback');
+      expect(result.warning).to.be.true;
     });
 
     it('should use the windows reachable ip in bridged mode', () => {
@@ -155,6 +158,7 @@ describe('get-host-lando-internal', () => {
       const result = getHostLandoInternal();
       expect(result.extraHost).to.equal('host-gateway');
       expect(result.mode).to.equal('none');
+      expect(result.warning).to.be.true;
     });
 
     it('should resolve again when the network changes', () => {
