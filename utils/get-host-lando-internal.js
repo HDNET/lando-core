@@ -9,6 +9,8 @@ const {isIP} = require('net');
 const Cache = require('../lib/cache');
 const debug = require('debug')('@lando/host-lando-internal');
 
+/** @typedef {import('./get-host-lando-internal.types').HostLandoInternal} HostLandoInternal */
+
 const getBootID = () => {
   try {
     return fs.readFileSync('/proc/sys/kernel/random/boot_id', {encoding: 'utf-8'}).trim();
@@ -31,16 +33,15 @@ const getNetworkID = () => Object.entries(os.networkInterfaces())
   .sort()
   .join(',');
 
-/*
+/**
  * Works out what "host.lando.internal" needs to point at so that things inside a container can reach things that are
  * listening on the users machine eg an xdebug listener in their ide
  *
  * This is a port of how ddev handles the same problem
  * @see https://github.com/ddev/ddev/blob/master/pkg/dockerutil/host_docker_internal.go
  *
- * @param {String} ideLocation one of "wsl2", "container", an ip address or falsy for autodetection
- * @return {Object} {extraHost, ip, mode, message, warning} where extraHost is what to feed docker compose extra_hosts
- * and warning is true when a windows side ide will probably not be reachable
+ * @param {string} [ideLocation] one of "wsl2", "container", an ip address or undefined for autodetection
+ * @return {HostLandoInternal}
  */
 const resolve = ideLocation => {
   // 1. the user has told us exactly where to go
@@ -126,13 +127,13 @@ const resolve = ideLocation => {
   }
 };
 
-/*
- * @param {Object} [opts]
- * @param {Object} [opts.cache] a lando cache eg lando.cache, one is created from cacheDir if not passed in
- * @param {String} [opts.cacheDir] where to put the file cache if we need to make our own cache
- * @param {String} [opts.ideLocation] one of "wsl2", "container", an ip address or falsy for autodetection
- * @param {Boolean} [opts.refresh] ignore whatever is cached and resolve again
- * @return {Object} see resolve() above, plus moved when the address differs from the one resolved before
+/**
+ * @param {object} [opts]
+ * @param {Cache} [opts.cache] a lando cache eg lando.cache, one is created from cacheDir if not passed
+ * @param {string} [opts.cacheDir] where to put the file cache if we need to make our own cache
+ * @param {string} [opts.ideLocation] one of "wsl2", "container", an ip address or falsy for autodetection
+ * @param {boolean} [opts.refresh] ignore whatever is cached and resolve again
+ * @return {HostLandoInternal}
  */
 module.exports = ({cache, cacheDir = path.join(os.homedir(), '.lando', 'cache'), ideLocation, refresh = false} = {}) => {
   // normalize a few falsy-ish things the user might put in their config
