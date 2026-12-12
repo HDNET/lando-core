@@ -255,6 +255,12 @@ module.exports = async (app, lando) => {
         return Promise.reject(`Lando could not detect an open port amongst: ${allPorts}`);
       }
 
+      for (const [port, fallback] of [[lando.config.proxyHttpPort, ports.http], [lando.config.proxyHttpsPort, ports.https]]) {
+        if (String(port) === String(fallback)) continue;
+        const owner = require('../utils/get-port-owner')(port);
+        app.addMessage(require('../messages/proxy-port-fallback-warning')(port, fallback, owner));
+      }
+
       // Build the proxy
       const LandoProxy = lando.factory.get('_proxy');
       const proxyData = new LandoProxy(ports.http, ports.https, lando.config);
