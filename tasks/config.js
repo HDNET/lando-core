@@ -23,6 +23,8 @@ module.exports = lando => ({
 
     // render
     if (!_.isNil(options.field)) options.path = options.field;
-    console.log(lando.cli.formatData(lando.config, options, {sort: true}));
+    // the TLS client key must not end up in pasted bug reports
+    const config = {...lando.config, engineConfig: _.omit(lando.config.engineConfig, ['ca', 'cert', 'key'])};
+    console.log(lando.cli.formatData(config, options, {sort: true}));
   },
 });

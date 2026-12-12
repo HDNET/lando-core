@@ -186,7 +186,16 @@ if (fs.existsSync(process.landoTaskCacheFile)) {
 } else {
   // NOTE: we require lando down here because it adds .5 seconds if we do it above
   const Lando = require(COREBASE);
-  const lando = new Lando(cli.defaultConfig(appConfig));
+  let lando;
+  try {
+    lando = new Lando(cli.defaultConfig(appConfig));
+  } catch (error) {
+    if (error.code !== 'LANDO_DOCKER_ENDPOINT') throw error;
+    // there is no lando yet whose error handler could report this
+    debug('could not summon lando %o', error);
+    console.error(cli.chalk.red(error.message));
+    process.exit(1);
+  }
   // add cli and appconfig for downstream usage
   lando.cli = cli;
   lando.appConfig = appConfig;
