@@ -203,8 +203,12 @@ describe('get-host-lando-internal-hosts', () => {
     expect(getHosts(lando)).to.deep.equal(['host.lando.internal:172.28.128.1']);
   });
 
-  it('should build an entry even when there is no resolved extraHost', () => {
-    const lando = {config: {hostLandoInternal: {message: 'nope'}}};
-    expect(getHosts(lando)).to.deep.equal(['host.lando.internal:undefined']);
+  it('should skip the entry and log an error once when there is no resolved extraHost', () => {
+    const errors = [];
+    const lando = {config: {hostLandoInternal: {message: 'nope'}}, log: {error: (...args) => errors.push(args)}};
+    expect(getHosts(lando)).to.deep.equal([]);
+    expect(getHosts(lando)).to.deep.equal([]);
+    expect(errors).to.have.lengthOf(1);
+    expect(errors[0]).to.include('nope');
   });
 });
