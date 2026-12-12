@@ -157,6 +157,30 @@ describe('get-host-lando-internal', () => {
       expect(result.mode).to.equal('none');
     });
 
+    it('should resolve again when the network changes', () => {
+      const originalInterfaces = os.networkInterfaces;
+      const cacheDir = getCacheDir();
+      const network = address => () => ({eth0: [{family: 'IPv4', internal: false, address}]});
+      stub(STUBBABLE.isDockerDesktop, false);
+      stub(STUBBABLE.mode, 'nat');
+
+      try {
+        os.networkInterfaces = network('192.168.1.20');
+        stub(STUBBABLE.natIP, '172.28.128.1');
+        expect(require(MODULE)({cacheDir}).moved).to.be.false;
+
+        stub(STUBBABLE.natIP, '172.28.128.2');
+        expect(require(MODULE)({cacheDir}).extraHost).to.equal('172.28.128.1');
+
+        os.networkInterfaces = network('10.10.0.20');
+        const result = require(MODULE)({cacheDir});
+        expect(result.extraHost).to.equal('172.28.128.2');
+        expect(result.moved).to.be.true;
+      } finally {
+        os.networkInterfaces = originalInterfaces;
+      }
+    });
+
     it('should give up when we cannot determine the windows ip', () => {
       stub(STUBBABLE.isDockerDesktop, false);
       stub(STUBBABLE.mode, 'nat');

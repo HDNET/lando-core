@@ -12,7 +12,7 @@ const stringer = require('./spawn-sync-stringer');
 module.exports = script => {
   try {
     const args = ['-NoProfile', '-NonInteractive', '-Command', script];
-    const {status, stdout} = stringer('powershell.exe', args, {encoding: 'utf-8'});
+    const {status, stdout} = stringer('powershell.exe', args, {encoding: 'utf-8', timeout: 10000});
     if (status !== 0) return undefined;
 
     const ip = stdout.split('\n')[0].trim();

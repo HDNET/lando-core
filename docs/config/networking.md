@@ -76,6 +76,8 @@ Lando works this out for you at start time:
 | WSL2 + `docker-ce`, `virtioproxy` mode | the Windows `vEthernet (WSL)` Hyper-V switch |
 | WSL2 with `networkingMode=none` | nothing, there is no network path to Windows |
 
+In `mirrored` mode the Windows IP changes when you switch WiFi networks or dock your laptop. The next `lando` command you run notices this and updates `host.lando.internal` in all running Lando containers, so you do not need to restart them.
+
 If the autodetection gets it wrong you can pin it with `xdebugIdeLocation` in [Lando's global config](./global.html):
 
 ```yaml
