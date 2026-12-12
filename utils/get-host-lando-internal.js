@@ -9,7 +9,6 @@ const {isIP} = require('net');
 const Cache = require('../lib/cache');
 const debug = require('debug')('@lando/host-lando-internal');
 
-// the cache is invalidated on this so we only pay for the expensive powershell lookups once per wsl boot
 const getBootID = () => {
   try {
     return fs.readFileSync('/proc/sys/kernel/random/boot_id', {encoding: 'utf-8'}).trim();
@@ -17,6 +16,20 @@ const getBootID = () => {
     return 'unknown';
   }
 };
+
+/**
+ * Fingerprints the addresses of the network wsl2 is on, in mirrored mode these are the windows addresses so a WiFi
+ * switch or a dock changes it. Docker's own bridges come and go with every app so they are left out.
+ *
+ * @return {string}
+ */
+const getNetworkID = () => Object.entries(os.networkInterfaces())
+  .filter(([name]) => !/^(docker|br-|veth)/.test(name))
+  .flatMap(([, addresses]) => addresses)
+  .filter(address => address.family === 'IPv4' && !address.internal)
+  .map(address => address.address)
+  .sort()
+  .join(',');
 
 /*
  * Works out what "host.lando.internal" needs to point at so that things inside a container can reach things that are
@@ -112,7 +125,7 @@ const resolve = ideLocation => {
  * @param {String} [opts.cacheDir] where to put the file cache if we need to make our own cache
  * @param {String} [opts.ideLocation] one of "wsl2", "container", an ip address or falsy for autodetection
  * @param {Boolean} [opts.refresh] ignore whatever is cached and resolve again
- * @return {Object} see resolve() above
+ * @return {Object} see resolve() above, plus moved when the address differs from the one resolved before
  */
 module.exports = ({cache, cacheDir = path.join(os.homedir(), '.lando', 'cache'), ideLocation, refresh = false} = {}) => {
   // normalize a few falsy-ish things the user might put in their config
@@ -127,17 +140,18 @@ module.exports = ({cache, cacheDir = path.join(os.homedir(), '.lando', 'cache'),
   cache = cache ?? new Cache({cacheDir});
   const key = `_.host-lando-internal.${ideLocation ?? 'auto'}`;
 
-  // the cache is invalidated by boot id because the windows host ip can only really change when the wsl2 vm restarts
+  // the windows host ip moves when the wsl2 vm restarts or, in mirrored mode, when the windows network changes
   const bootID = getBootID();
-  const cached = refresh ? undefined : cache.get(key);
-  if (cached && cached.bootID === bootID) {
+  const networkID = getNetworkID();
+  const cached = cache.get(key);
+  if (!refresh && cached?.bootID === bootID && cached?.networkID === networkID) {
     debug('using cached %o', cached.result);
     return cached.result;
   }
 
   const result = resolve(ideLocation);
   debug('resolved host.lando.internal to %o because %s', result.extraHost, result.message);
-  cache.set(key, {bootID, result}, {persist: true});
+  cache.set(key, {bootID, networkID, result}, {persist: true});
 
-  return result;
+  return {...result, moved: cached !== undefined && cached.result?.extraHost !== result.extraHost};
 };
