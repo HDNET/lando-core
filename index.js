@@ -83,6 +83,8 @@ module.exports = async lando => {
     cache: lando.cache,
     ideLocation: lando.config.xdebugIdeLocation,
   });
+  // bin/lando normally handles this first, but an older bin/lando loading this core would not
+  if (hostLandoInternal.moved) require('./utils/update-host-lando-internal')(hostLandoInternal.extraHost, {log: lando.log});
 
   // ensure some dirs exist before we start
   _.forEach([binDir, caDir, sshDir], dir => fs.mkdirSync(dir, {recursive: true}));
