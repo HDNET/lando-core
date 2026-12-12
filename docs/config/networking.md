@@ -90,6 +90,8 @@ If the autodetection gets it wrong you can pin it with `xdebugIdeLocation` in [L
 xdebugIdeLocation: wsl2
 ```
 
+When Lando can tell that a Windows side IDE will not be reachable, for example because `hostAddressLoopback=true` is missing in `mirrored` mode, `lando start` shows a warning.
+
 You can check what Lando decided and why with:
 
 ```sh
