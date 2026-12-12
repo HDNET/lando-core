@@ -219,6 +219,12 @@ module.exports = async (app, lando) => {
   // Check for docker compat warnings and surface them nicely as well
   app.events.on('post-start', async () => await require('./hooks/app-check-docker-compat')(app, lando));
 
+  // surface a host.lando.internal that will not reach a windows side ide
+  app.events.on('post-start', async () => {
+    const {warning, message} = lando.config.hostLandoInternal ?? {};
+    if (warning) app.addMessage(require('./messages/host-lando-internal-warning')(message));
+  });
+
   // throw service not start errors
   app.events.on('post-start', 1, async () => await require('./hooks/app-check-v4-service-running')(app, lando));
 
