@@ -56,12 +56,14 @@ fi;
 # NOTE: these all need to be /bin/sh COMPLIANT, if they arent see the /bash-scripts
 #
 if [ -d "/scripts" ] && [ -z ${LANDO_NO_SCRIPTS+x} ]; then
-  if [ -x "$(command -v run-parts)" ]; then
-    run-parts /scripts
-  fi
-
-  # Keep this for backwards compat and fallback opts
-  find /scripts/ -type f -name "*.sh" -exec {} \;
+  # not run-parts: debian's skips *.sh while busybox's runs them, and some images have none
+  for script in /scripts/*; do
+    case "${script##*/}" in
+      *.sh) ;;
+      *.*) continue ;;
+    esac
+    if [ -f "$script" ] && [ -x "$script" ]; then "$script" || echo "$script failed" >&2; fi
+  done
 fi;
 
 # Run any bash scripts that we've loaded into the mix for autorun unless we've
