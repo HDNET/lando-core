@@ -52,6 +52,14 @@ describeSh('update-host-lando-internal', () => {
       .to.equal('127.0.0.1\tlocalhost\n172.18.0.2\tabc123\n10.0.0.2\thost.lando.internal\n');
   });
 
+  it('should only list the containers of the given project', () => {
+    const args = path.join(dir, 'args');
+    fs.writeFileSync(docker, `#!/bin/sh\n[ "$1" = ps ] && echo "$@" > ${args}\n`, {mode: 0o755});
+
+    update('10.0.0.2', {docker, log, project: 'myapp'});
+    expect(fs.readFileSync(args, 'utf8')).to.include('--filter label=com.docker.compose.project=myapp');
+  });
+
   it('should leave a container without a host.lando.internal entry alone', () => {
     fs.writeFileSync(process.env.HOSTS, '127.0.0.1\tlocalhost\n');
 

@@ -19,9 +19,10 @@ const SCRIPT = 'grep -qwF host.lando.internal /etc/hosts || exit 3'
  * @param {object} [opts]
  * @param {string} [opts.docker] The docker binary.
  * @param {Log} [opts.log] Where to report containers that could not be updated.
+ * @param {string} [opts.project] Only update the containers of this compose project.
  * @return {string[]} The names of the containers that were updated.
  */
-module.exports = (ip, {docker = require('./get-docker-x')() || 'docker', log} = {}) => {
+module.exports = (ip, {docker = require('./get-docker-x')() || 'docker', log, project} = {}) => {
   if (!isIP(ip)) return [];
 
   const opts = {timeout: 10000};
@@ -29,7 +30,9 @@ module.exports = (ip, {docker = require('./get-docker-x')() || 'docker', log} = 
   // no docker binary or daemon means no running containers that could be stale
   let names;
   try {
-    const {status, stdout} = stringer(docker, ['ps', '--format', '{{.Names}}', '--filter', 'label=io.lando.container=TRUE'], opts);
+    const filters = ['--filter', 'label=io.lando.container=TRUE'];
+    if (project) filters.push('--filter', `label=com.docker.compose.project=${project}`);
+    const {status, stdout} = stringer(docker, ['ps', '--format', '{{.Names}}', ...filters], opts);
     names = status === 0 ? stdout.split('\n').filter(Boolean) : [];
   } catch {
     return [];
