@@ -44,7 +44,7 @@ module.exports = (config, injected) => {
           }
 
           return require('./build-tooling-runner')(
-            app, command, service, user, env, dir, appMount, !answers?.deps ?? false, answers?.autoRemove,
+            app, command, service, user, env, dir, appMount, !answers?.deps, answers?.autoRemove,
           );
         })
       // Try to run the task quickly first and then fallback to compose launch
