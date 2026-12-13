@@ -50,6 +50,16 @@ describe('build-config', () => {
     process.env.DOCKER_CONFIG.should.equal(dockerConfig);
   });
 
+  it('should default to plain progress output in ci', () => {
+    process.env.CI = 'true';
+    process.env.BUILDKIT_PROGRESS = 'tty';
+    delete process.env.COMPOSE_PROGRESS;
+    const config = buildConfig({userConfRoot});
+    config.ci.should.equal(true);
+    config.env.COMPOSE_PROGRESS.should.equal('plain');
+    config.env.BUILDKIT_PROGRESS.should.equal('tty');
+  });
+
   it('should keep an explicit engineConfig on reload', () => {
     const before = buildConfig({userConfRoot, engineConfig: {socketPath: '/explicit.sock'}});
     buildConfig(before).engineConfig.socketPath.should.equal('/explicit.sock');
