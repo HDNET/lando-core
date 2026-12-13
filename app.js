@@ -217,6 +217,12 @@ module.exports = async (app, lando) => {
   // Check for docker compat warnings and surface them nicely as well
   app.events.on('post-start', async () => await require('./hooks/app-check-docker-compat')(app, lando));
 
+  // a stopped container gets the host.lando.internal it was created with back on start, even after it moved
+  app.events.on('post-start', 1, async () => {
+    const {extraHost} = lando.config.hostLandoInternal ?? {};
+    require('./utils/update-host-lando-internal')(extraHost, {log: app.log, project: app.project});
+  });
+
   // surface a host.lando.internal that will not reach a windows side ide
   app.events.on('post-start', async () => {
     const {warning, message} = lando.config.hostLandoInternal ?? {};

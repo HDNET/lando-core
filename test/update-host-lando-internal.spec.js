@@ -52,6 +52,14 @@ describeSh('update-host-lando-internal', () => {
       .to.equal('127.0.0.1\tlocalhost\n172.18.0.2\tabc123\n10.0.0.2\thost.lando.internal\n');
   });
 
+  it('should only list the containers of the given project', () => {
+    const args = path.join(dir, 'args');
+    fs.writeFileSync(docker, `#!/bin/sh\n[ "$1" = ps ] && echo "$@" > ${args}\n`, {mode: 0o755});
+
+    update('10.0.0.2', {docker, log, project: 'myapp'});
+    expect(fs.readFileSync(args, 'utf8')).to.include('--filter label=com.docker.compose.project=myapp');
+  });
+
   it('should leave a container without a host.lando.internal entry alone', () => {
     fs.writeFileSync(process.env.HOSTS, '127.0.0.1\tlocalhost\n');
 
@@ -66,6 +74,15 @@ describeSh('update-host-lando-internal', () => {
     expect(update('10.0.0.2', {docker, log})).to.deep.equal([]);
     expect(errors).to.have.lengthOf(1);
     expect(errors[0]).to.include('abc123').and.include('container is paused');
+  });
+
+  it('should log and go on when the exec itself fails to run', () => {
+    // the binary removes itself after listing, so the exec cannot spawn, just like an exec that times out
+    fs.writeFileSync(docker, '#!/bin/sh\n[ "$1" = ps ] && echo abc123 && rm "$0"\n', {mode: 0o755});
+
+    expect(update('10.0.0.2', {docker, log})).to.deep.equal([]);
+    expect(errors).to.have.lengthOf(1);
+    expect(errors[0]).to.include('abc123');
   });
 
   it('should stay quiet when docker is not there at all', () => {
