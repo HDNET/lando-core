@@ -124,3 +124,28 @@ describe('compose flags from the cli argv', function() {
     });
   });
 });
+
+describe('cli auto-remove and deps', function() {
+  afterEach(() => {
+    delete process.env.lando_cli_auto_remove;
+    delete process.env.lando_cli_deps;
+  });
+
+  it('should read lando_cli_auto_remove=false and lando_cli_deps=false as false for a passthrough command', function() {
+    process.env.lando_cli_auto_remove = 'false';
+    process.env.lando_cli_deps = 'false';
+    const cli = new Cli();
+    cli.passthrough = 'composer';
+    withArgv(['composer', 'install'], () => {
+      expect(cli.landoArgv().autoRemove).to.equal(false);
+      expect(cli.landoArgv().deps).to.equal(false);
+    });
+  });
+
+  it('should leave auto-remove unset when it is not given', function() {
+    const cli = new Cli();
+    withArgv(['exec', 'web'], () => {
+      expect(cli.argv().autoRemove).to.equal(undefined);
+    });
+  });
+});
