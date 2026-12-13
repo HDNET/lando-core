@@ -178,7 +178,7 @@ describe('plugins', () => {
     it('should use the plugin from the last location it finds it', () => {
       const plugins = new Plugins();
       const find = plugins.find(searchDirs);
-      find[0].dir.should.match(/dir3\/plugins\/test$/);
+      find[0].dir.should.match(/dir3[\\/]plugins[\\/]test$/);
     });
 
     it('should push a plugin to the plugin registry after it is loaded', () => {
