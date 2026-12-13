@@ -143,7 +143,7 @@ class DockerEngine extends Dockerode {
 
     // on windows we want to ensure the build context has linux line endings
     if (process.platform === 'win32') {
-      for (const file of require('glob').sync(path.join(context, '**/*'), {nodir: true})) {
+      for (const file of fs.globSync(path.join(context, '**/*')).filter(file => fs.statSync(file).isFile())) {
         write(file, read(file), {forcePosixLineEndings: true});
       }
     }
@@ -237,7 +237,7 @@ class DockerEngine extends Dockerode {
 
     // on windows we want to ensure the build context has linux line endings
     if (process.platform === 'win32') {
-      for (const file of require('glob').sync(path.join(context, '**/*'), {nodir: true})) {
+      for (const file of fs.globSync(path.join(context, '**/*')).filter(file => fs.statSync(file).isFile())) {
         write(file, read(file), {forcePosixLineEndings: true});
       }
     }
@@ -578,7 +578,7 @@ class DockerEngine extends Dockerode {
     // error if no command
     if (!command) throw new Error('you must pass a command into engine.run');
     // arrayify commands that are strings
-    if (typeof command === 'string') command = require('string-argv')(command);
+    if (typeof command === 'string') command = require('string-argv').parseArgsStringToArgv(command);
     // some good default createOpts
     const defaultCreateOptions = {
       AttachStdin: interactive,

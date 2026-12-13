@@ -64,7 +64,7 @@ module.exports = (cmds, app, data, lando) => _.map(cmds, cmd => {
   if (_.isArray(cmd)) cmd = cmd.join(' ');
 
   if ('lando' === service) {
-    const args = require('string-argv')(cmd);
+    const args = require('string-argv').parseArgsStringToArgv(cmd);
     const toolingTask = _.find(getToolingTasks(app, lando), task => task.command.split(' ')[0] === args[0]);
     if (undefined === toolingTask) {
       throw new Error('Could not find tooling command: ' + args[0]);
