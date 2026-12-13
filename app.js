@@ -291,6 +291,7 @@ module.exports = async (app, lando) => {
       LANDO_APP_ROOT_BIND: app.root,
       LANDO_APP_COMMON_NAME: _.truncate(app.project, {length: 64}),
       LANDO_LOAD_KEYS: getKeys(_.get(app, 'config.keys')),
+      LANDO_NATIVE_SSH: String(_.get(app, 'config.nativeSsh', _.get(lando, 'config.nativeSsh', false))),
       BITNAMI_DEBUG: 'true',
     },
     labels: {
