@@ -83,7 +83,10 @@
       "utils/**/*.js",
       "node_modules/axios/dist/node/axios.cjs"
     ],
-    "compress": "Brotli"
+    "compress": "Brotli",
+    "ignore": [
+      "**/node_modules/protobufjs/dist/**"
+    ]
   },
   "dependencies": {
     "@lando/argv": "^1.2.0",
@@ -103,7 +106,7 @@
     "delay": "^5",
     "dockerfile-generator": "^5.0.0",
     "dockerfile-utils": "^0.15.0",
-    "dockerode": "^2.4.2",
+    "dockerode": "^5.0.1",
     "enquirer": "^2.4.1",
     "figlet": "^1.8.0",
     "figures": "^3.2.0",
