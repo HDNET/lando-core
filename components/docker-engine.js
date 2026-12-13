@@ -4,6 +4,7 @@
 const fs = require('fs-extra');
 const path = require('path');
 const merge = require('lodash/merge');
+const omit = require('lodash/omit');
 const slugify = require('slugify');
 
 const Dockerode = require('dockerode');
@@ -34,7 +35,8 @@ class DockerEngine extends Dockerode {
     debug = DockerEngine.debug,
     orchestrator = DockerEngine.orchestrator,
   } = {}) {
-    super(config);
+    // docker-modem 5 uses host over socketPath while lando configs carry both, socketPath always meant the engine
+    super(config?.socketPath ? omit(config, ['host', 'port']) : config);
     this.builder = builder;
     this.debug = debug;
     this.orchestrator = orchestrator;
