@@ -130,7 +130,7 @@ module.exports = (lando, config = lando.appConfig) => ({
     // mix in mount if applicable
     ropts.push(app?.mounts[options.service]);
     ropts.push(!options.deps ?? false);
-    ropts.push(options.autoRemove ?? true);
+    ropts.push(options.autoRemove);
 
     // emit pre-exec
     await app.events.emit('pre-exec', config);

@@ -30,7 +30,7 @@ module.exports = (
   dir = undefined,
   appMount = undefined,
   noDeps = false,
-  autoRemove = true,
+  autoRemove = !app._config?.ci,
 ) => ({
   id: getContainer(app, service),
   compose: app.compose,
