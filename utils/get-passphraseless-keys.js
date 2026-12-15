@@ -42,6 +42,8 @@ module.exports = (paths = []) => {
     .filter(path => exists(path))
     .map(path => fs.statSync(path).isDirectory() ? getAllFiles(path) : path)
     .flat(Number.POSITIVE_INFINITY)
+    // ~/.ssh can hold sockets like the agent of openssh 10.1+, reading those fails with ENXIO
+    .filter(file => fs.statSync(file).isFile())
     .map(file => ({file, contents: read(file)}))
     .filter(file => PRIVATE_KEY_REGEX.test(file.contents))
     .filter(file => !hasPassphrase(file.contents))
