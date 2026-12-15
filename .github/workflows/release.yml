@@ -160,7 +160,7 @@ jobs:
     secrets:
       github-token: ${{ secrets.RTFM47_COAXIUM_INJECTOR }}
 #  deploy-legacy-notifications:
-#    runs-on: ubuntu-24.04
+#    runs-on: ubuntu-26.04
 #    needs:
 #      - checksum
 #    env:

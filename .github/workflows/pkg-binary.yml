@@ -36,7 +36,8 @@ on:
 
 jobs:
   pkg-binary:
-    runs-on: ${{ inputs.arch == 'arm64' && 'macos-15' || 'ubuntu-24.04' }}
+    # macOS arm64 binaries must be signed, which pkg only does on macOS
+    runs-on: ${{ inputs.os == 'macos' && inputs.arch == 'arm64' && 'macos-26' || inputs.arch == 'arm64' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
     env:
       TERM: xterm
     steps:
