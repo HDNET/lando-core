@@ -36,8 +36,9 @@ on:
 
 jobs:
   pkg-binary:
-    # macOS arm64 binaries must be signed, which pkg only does on macOS
-    runs-on: ${{ inputs.os == 'macos' && inputs.arch == 'arm64' && 'macos-26' || inputs.arch == 'arm64' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
+    # macOS arm64 binaries need an ad-hoc signature, which pkg only gets from codesign on macOS here
+    # macos-26 arm64 runners kept failing to get capacity, macos-15 does
+    runs-on: ${{ inputs.os == 'macos' && inputs.arch == 'arm64' && 'macos-15' || inputs.arch == 'arm64' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
     env:
       TERM: xterm
     steps:
