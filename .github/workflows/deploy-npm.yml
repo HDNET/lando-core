@@ -27,7 +27,8 @@ jobs:
           node-version: ${{ inputs.node-version }}
           cache: npm
       - name: Install dependencies
-        run: npm clean-install --prefer-offline --frozen-lockfile
+        # node-gyp builds of bundled deps like cpu-features leave hard links, which the npm registry rejects
+        run: npm clean-install --prefer-offline --frozen-lockfile --ignore-scripts
       - name: Lint code
         run: npm run lint
       - name: Run unit tests
