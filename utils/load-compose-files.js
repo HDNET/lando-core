@@ -25,8 +25,9 @@ const resolveServiceCommands = async (composeData, docker, log, engine, composeF
     for (const [serviceName, service] of Object.entries(services)) {
       if (service.entrypoint && service.command && service.working_dir) continue;
 
+      const image = service.image ?? project + orchestratorSeperator + serviceName;
       try {
-        const info = await inspectImage(docker, service.image ?? project + orchestratorSeperator + serviceName);
+        const info = await inspectImage(docker, image);
         if (!service.entrypoint) service.entrypoint = info.entrypoint;
         if (!service.command) service.command = info.command;
         if (!service.working_dir) service.working_dir = info.working_dir;
@@ -38,7 +39,7 @@ const resolveServiceCommands = async (composeData, docker, log, engine, composeF
 
         try {
           await engine.build({compose: composeFilePaths, project, opts: {pullable, local}});
-          const info = await inspectImage(docker, service.image);
+          const info = await inspectImage(docker, image);
           if (!service.entrypoint) service.entrypoint = info.entrypoint;
           if (!service.command) service.command = info.command;
           if (!service.working_dir) service.working_dir = info.working_dir;
