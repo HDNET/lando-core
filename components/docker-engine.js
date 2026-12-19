@@ -546,17 +546,20 @@ class DockerEngine extends Dockerode {
           // if we get here we should have access to the container object so we should be able to collect output?
           // extend the debugger
           const debug = this.debug.extend(`run:${image}:${container.id.slice(0, 4)}`);
+          // once per run, the lando debug shim opens new log files for every extend
+          const debugStdout = debug.extend('stdout');
+          const debugStderr = debug.extend('stderr');
           // collect and debug stdout
           runner.on('stdout', buffer => {
             stdouto += String(buffer);
             allo += String(buffer);
-            if (!attach) debug.extend('stdout')(String(buffer));
+            if (!attach) debugStdout(String(buffer));
           });
           // collect and debug stderr
           runner.on('stderr', buffer => {
             stderro += String(buffer);
             allo += String(buffer);
-            if (!attach) debug.extend('stderr')(String(buffer));
+            if (!attach) debugStderr(String(buffer));
           });
         });
 
