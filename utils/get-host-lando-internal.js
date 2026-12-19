@@ -65,13 +65,19 @@ const resolve = ideLocation => {
   }
 
   // 5. docker desktop proxies host-gateway through to the windows host for us so there is nothing to do
-  if (require('./is-docker-desktop')('wsl')) {
+  const dockerDesktop = require('./is-docker-desktop')('wsl');
+  if (dockerDesktop) {
     return {extraHost: 'host-gateway', mode: 'wsl2', message: 'wsl2 with docker desktop so host-gateway is fine'};
   }
 
-  // from here on out we assume docker is running _inside_ wsl2 and the ide is on windows, host-gateway would only
-  // ever get us as far as the linux side of the fence so we need to find the windows host ourselves
+  // a docker desktop that is still starting up looks like docker-ce, so resolve again next time
+  const result = resolveWindowsHost();
+  return dockerDesktop === undefined ? {...result, transient: true} : result;
+};
 
+// docker runs _inside_ wsl2 and the ide is on windows, host-gateway would only ever get us as far as the linux side
+// of the fence so we need to find the windows host ourselves
+const resolveWindowsHost = () => {
   // @NOTE: wslinfo does not exist on older wsl releases and nat was the only mode back then
   const mode = require('./get-wsl-networking-mode')() ?? 'nat';
 
@@ -97,6 +103,7 @@ const resolve = ideLocation => {
           mode,
           message: `wsl2 networkingMode=${mode} but we could not determine the windows host ip`,
           warning: true,
+          transient: true,
         };
       }
 
@@ -121,7 +128,9 @@ const resolve = ideLocation => {
     // nat, the default. the wsl2 default gateway _is_ the windows host eg the "vEthernet (WSL)" adapter
     default: {
       const ip = require('./get-wsl-nat-host-ip')();
-      if (!ip) return {mode, message: 'wsl2 networkingMode=nat but we could not determine the windows host ip', warning: true};
+      if (!ip) {
+        return {mode, message: 'wsl2 networkingMode=nat but we could not determine the windows host ip', warning: true, transient: true};
+      }
       return {extraHost: ip, ip, mode, message: `wsl2 networkingMode=nat windows host is ${ip}`};
     }
   }
@@ -159,7 +168,8 @@ module.exports = ({cache, cacheDir = path.join(os.homedir(), '.lando', 'cache'),
 
   const result = resolve(ideLocation);
   debug('resolved host.lando.internal to %o because %s', result.extraHost, result.message);
-  cache.set(key, {bootID, networkID, result}, {persist: true});
+  // a lookup that failed, eg a cold powershell timing out after boot, must not stick until the next wsl restart
+  if (!result.transient) cache.set(key, {bootID, networkID, result}, {persist: true});
 
   return {...result, moved: cached !== undefined && cached.result?.extraHost !== result.extraHost};
 };

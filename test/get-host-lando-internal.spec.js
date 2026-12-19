@@ -185,6 +185,28 @@ describe('get-host-lando-internal', () => {
       }
     });
 
+    it('should not cache the result while docker desktop does not answer yet', () => {
+      const cacheDir = getCacheDir();
+      stub(STUBBABLE.mode, 'nat');
+      stub(STUBBABLE.natIP, '172.28.128.1');
+      stub(STUBBABLE.isDockerDesktop, undefined);
+      expect(require(MODULE)({cacheDir}).extraHost).to.equal('172.28.128.1');
+
+      stub(STUBBABLE.isDockerDesktop, true);
+      expect(require(MODULE)({cacheDir}).extraHost).to.equal('host-gateway');
+    });
+
+    it('should not cache a failed windows ip lookup', () => {
+      const cacheDir = getCacheDir();
+      stub(STUBBABLE.isDockerDesktop, false);
+      stub(STUBBABLE.mode, 'nat');
+      stub(STUBBABLE.natIP, undefined);
+      expect(require(MODULE)({cacheDir}).extraHost).to.be.undefined;
+
+      stub(STUBBABLE.natIP, '172.28.128.1');
+      expect(require(MODULE)({cacheDir}).extraHost).to.equal('172.28.128.1');
+    });
+
     it('should give up when we cannot determine the windows ip', () => {
       stub(STUBBABLE.isDockerDesktop, false);
       stub(STUBBABLE.mode, 'nat');
