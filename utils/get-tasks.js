@@ -63,7 +63,7 @@ const engineRunner = (config, command) => (argv, lando) => {
   // Load only what we need so we don't pay the appinit penalty
   if (!_.isEmpty(_.get(app, 'config.events', []))) {
     _.forEach(app.config.events, (cmds, name) => {
-      app.events.on(name, 9999, async data => await require('./../hooks/app-run-events')(app, lando, cmds, data));
+      app.events.on(name, 9999, async data => await require('./../hooks/app-run-events')(app, lando, cmds, data, name));
     });
   }
 
