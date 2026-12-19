@@ -17,7 +17,14 @@ const inspectImage = async (docker, image) => {
   };
 };
 
-const resolveServiceCommands = async (composeData, docker, log, engine, composeFilePaths, project, orchestratorSeperator) => {
+// compose ignores the CMD of the image as soon as the service sets its own entrypoint
+const applyImageDefaults = (service, info) => {
+  if (!service.command && !service.entrypoint) service.command = info.command;
+  if (!service.entrypoint) service.entrypoint = info.entrypoint;
+  if (!service.working_dir) service.working_dir = info.working_dir || '/';
+};
+
+const resolveServiceCommands = async (composeData, docker, log, engine, composeFilePaths, project, envFiles, orchestratorSeperator) => {
   if (!docker) return composeData;
 
   for (const data of composeData) {
@@ -27,23 +34,15 @@ const resolveServiceCommands = async (composeData, docker, log, engine, composeF
 
       const image = service.image ?? project + orchestratorSeperator + serviceName;
       try {
-        const info = await inspectImage(docker, image);
-        if (!service.entrypoint) service.entrypoint = info.entrypoint;
-        if (!service.command) service.command = info.command;
-        if (!service.working_dir) service.working_dir = info.working_dir;
-        if (!service.working_dir) service.working_dir = '/';
+        applyImageDefaults(service, await inspectImage(docker, image));
       } catch (e) {
-        const serviceNames = _.keys(_.get(data, 'services', {}));
-        const pullable = serviceNames.filter(name => !_.has(data, `services.${name}.build`));
-        const local = serviceNames.filter(name => _.has(data, `services.${name}.build`));
+        const serviceNames = _.keys(services);
+        const pullable = serviceNames.filter(name => !services[name].build);
+        const local = serviceNames.filter(name => services[name].build);
 
         try {
-          await engine.build({compose: composeFilePaths, project, opts: {pullable, local}});
-          const info = await inspectImage(docker, image);
-          if (!service.entrypoint) service.entrypoint = info.entrypoint;
-          if (!service.command) service.command = info.command;
-          if (!service.working_dir) service.working_dir = info.working_dir;
-          if (!service.working_dir) service.working_dir = '/';
+          await engine.build({compose: composeFilePaths, project, opts: {pullable, local, envFiles}});
+          applyImageDefaults(service, await inspectImage(docker, image));
         } catch (e) {
           log.error('Failed to build/pull compose docker images, continuing without entrypoint override: %s', e.message);
           log.debug('%s', e.stack);
@@ -75,5 +74,5 @@ module.exports = async (files, dir, landoComposeConfigDir, engine, project, envF
   const result = yaml.load(outputFile);
   fs.unlinkSync(outputFile);
 
-  return resolveServiceCommands([result], engine.docker, log, engine, composeFilePaths, project, orchestratorSeperator);
+  return resolveServiceCommands([result], engine.docker, log, engine, composeFilePaths, project, envFiles, orchestratorSeperator);
 };
