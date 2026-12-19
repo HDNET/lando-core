@@ -4,6 +4,13 @@ const _ = require('lodash');
 const remove = require('./remove');
 const path = require('path');
 
+/**
+ * Builds the cli task for a tooling command.
+ *
+ * @param {any} config The tooling config
+ * @param {any} injected The app or lando instance
+ * @return {{command: string, describe: string, run: function(object): Promise<*>, options: object, service: string}} The task
+ */
 module.exports = (config, injected) => {
   // Get our defaults and such
   const getToolingDefaults = require('./get-tooling-defaults');
@@ -19,6 +26,12 @@ module.exports = (config, injected) => {
   // Handle dynamic services and passthrough options right away
   // Get the event name handler
   const eventName = name.split(' ')[0];
+  /**
+   * Runs the tooling command.
+   *
+   * @param {any} answers The parsed argv
+   * @return {Promise<*>}
+   */
   const run = answers => {
     let initToolingRunner = null;
 

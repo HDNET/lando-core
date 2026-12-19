@@ -13,4 +13,9 @@ const SCRIPT = `Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContin
   Where-Object { $_.InterfaceAlias -like 'vEthernet (WSL*' } |
   Select-Object -First 1 -ExpandProperty IPAddress`;
 
+/**
+ * Returns the windows host ip as seen from inside a wsl2 vm running in "virtioproxy" networking mode.
+ *
+ * @return {string|undefined} The ipv4 address or undefined if there is none
+ */
 module.exports = () => getWinIP(SCRIPT);

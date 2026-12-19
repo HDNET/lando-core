@@ -2,6 +2,12 @@
 
 const _ = require('lodash');
 
+/**
+ * Adds the default database tooling for any database services the user or recipe has not already claimed.
+ *
+ * @param {object} app The app
+ * @return {Promise<void>}
+ */
 module.exports = async app => {
   // bail if we cannot find anything that looks like a database
   const images = require('../utils/get-service-images')(_.get(app, 'composeData', []));

@@ -9,11 +9,15 @@ const shells = {
   postgres: {command: 'psql', description: 'Drops into a PostgreSQL shell on a database service'},
 };
 
-/*
+/**
  * Helper to get the default database tooling
  *
  * This is the same tooling every recipe has historically had to redeclare for itself. The scripts it points at
  * are provided by this plugin and mounted into every api 3 service at /helpers.
+ *
+ * @param {object[]} [services] The database services from get-db-services
+ * @param {string} [host] The default database service
+ * @return {Object<string, object>} The tooling keyed by command
  */
 module.exports = (services = [], host = 'database') => {
   const hostOption = {

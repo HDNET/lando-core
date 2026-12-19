@@ -6,6 +6,13 @@ const path = require('path');
 const yaml = new Yaml();
 const fs = require('fs');
 
+/**
+ * Returns the entrypoint, command and working dir of an image.
+ *
+ * @param {object} docker The docker client
+ * @param {string} image The image
+ * @return {Promise<{entrypoint: *, command: *, working_dir: (string|null)}>} The image defaults
+ */
 const inspectImage = async (docker, image) => {
   const imageInfo = await docker.getImage(image).inspect();
   const config = _.get(imageInfo, 'Config', {});
@@ -17,13 +24,31 @@ const inspectImage = async (docker, image) => {
   };
 };
 
-// compose ignores the CMD of the image as soon as the service sets its own entrypoint
+/**
+ * compose ignores the CMD of the image as soon as the service sets its own entrypoint
+ *
+ * @param {object} service The compose service, modified in place
+ * @param {object} info The image defaults from inspectImage
+ */
 const applyImageDefaults = (service, info) => {
   if (!service.command && !service.entrypoint) service.command = info.command;
   if (!service.entrypoint) service.entrypoint = info.entrypoint;
   if (!service.working_dir) service.working_dir = info.working_dir || '/';
 };
 
+/**
+ * Fills in missing entrypoints, commands and working dirs from the service images, building them if needed.
+ *
+ * @param {object[]} composeData The compose data, modified in place
+ * @param {object|undefined} docker The docker client, without one nothing gets filled in
+ * @param {object} log The logger
+ * @param {object} engine The engine
+ * @param {string[]} composeFilePaths The compose files
+ * @param {string} project The project name
+ * @param {string[]} envFiles The env files
+ * @param {string} orchestratorSeperator The container name separator
+ * @return {Promise<object[]>} The compose data
+ */
 const resolveServiceCommands = async (composeData, docker, log, engine, composeFilePaths, project, envFiles, orchestratorSeperator) => {
   if (!docker) return composeData;
 
@@ -54,8 +79,20 @@ const resolveServiceCommands = async (composeData, docker, log, engine, composeF
   return composeData;
 };
 
-// This just runs `docker compose --project-name ${project} -f ${files} config -o ${outputFile}` to resolve
-// things like relative paths so they still work once we dump this into the lando config root
+/**
+ * This just runs `docker compose --project-name ${project} -f ${files} config -o ${outputFile}` to resolve
+ * things like relative paths so they still work once we dump this into the lando config root
+ *
+ * @param {string[]} files The compose files
+ * @param {string} dir The dir relative files resolve against
+ * @param {string} landoComposeConfigDir The dir for the resolved compose file
+ * @param {object} engine The engine
+ * @param {string} project The project name
+ * @param {string[]} envFiles The env files
+ * @param {object} log The logger
+ * @param {string} orchestratorSeperator The container name separator
+ * @return {Promise<object[]>} The compose data
+ */
 module.exports = async (files, dir, landoComposeConfigDir, engine, project, envFiles, log, orchestratorSeperator) => {
   const composeFilePaths = _(require('./normalize-files')(files, dir)).value();
   if (_.isEmpty(composeFilePaths)) {

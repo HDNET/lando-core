@@ -3,11 +3,25 @@
 const _ = require('lodash');
 const path = require('path');
 
+/**
+ * Returns the container of a service.
+ *
+ * @param {object} app The app
+ * @param {string} service The service name
+ * @return {string} The container name
+ */
 const getContainer = (app, service) => {
   const separator = _.get(app, '_config.orchestratorSeparator', '_');
   return app?.containers?.[service] ?? `${app.project}${separator}${service}${separator}1`;
 };
 
+/**
+ * Maps the current working directory into the app mount of the container.
+ *
+ * @param {string} appRoot The app root on the host
+ * @param {string} [appMount] The app mount in the container
+ * @return {string|undefined} The working directory in the container
+ */
 const getContainerPath = (appRoot, appMount = undefined) => {
   // if appmount is undefined then dont even try
   if (appMount === undefined) return undefined;
@@ -21,6 +35,20 @@ const getContainerPath = (appRoot, appMount = undefined) => {
   return dir.join('/');
 };
 
+/**
+ * Builds the engine run object for a tooling command.
+ *
+ * @param {object} app The app
+ * @param {string|string[]} command The command
+ * @param {string} service The service name
+ * @param {string|null} user The user, null to use the default user of the service
+ * @param {Object<string, string>} [env] The environment variables
+ * @param {string} [dir] The working directory
+ * @param {string} [appMount] The app mount in the container
+ * @param {boolean} [noDeps] Whether to skip starting dependent services
+ * @param {boolean} [autoRemove] Whether to remove the container afterwards
+ * @return {object} The run object
+ */
 module.exports = (
   app,
   command,

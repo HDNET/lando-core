@@ -4,8 +4,12 @@
 const _ = require('lodash');
 const isStringy = require('./is-stringy');
 
-/*
+/**
  * Helper to get dynamic service keys for stripping
+ *
+ * @param {*} answer The answer that resolved the dynamic service
+ * @param {Object<string, *>} [answers] The parsed answers
+ * @return {string[]} The option flags that hold the answer
  */
 const getDynamicKeys = (answer, answers = {}) => _(answers)
   .map((value, key) => ({key, value}))
@@ -14,11 +18,18 @@ const getDynamicKeys = (answer, answers = {}) => _(answers)
   .map(key => (_.size(key) === 1) ? `-${key}` : `--${key}`)
   .value();
 
-/*
+/**
  * Helper to handle dynamic services
  *
  * Set SERVICE from answers and strip out that noise from the rest of
  * stuff, check answers/argv for --service or -s, validate and then remove
+ *
+ * @param {object} config The command config
+ * @param {string[]} argv The raw argv, modified in place
+ * @param {object} [answers] The parsed answers
+ * @param {Object<string, number>} [sapis] Map of service name to service api
+ * @param {string} [name] The tooling command
+ * @return {object} The command config
  */
 const handleDynamic = (config, argv, answers = {}, sapis = {}, name = '') => {
   if (_.startsWith(config.service, ':')) {
@@ -40,12 +51,18 @@ const handleDynamic = (config, argv, answers = {}, sapis = {}, name = '') => {
   }
 };
 
-/*
+/**
  * Helper to process args
  *
  * We assume pass through commands so let's use argv directly and strip out
  * the first three assuming they are [node, lando.js, options.name]'
  * Check to see if we have global lando opts and remove them if we do
+ *
+ * @param {object} config The command config
+ * @param {string} name The tooling command
+ * @param {string[]} argv The raw argv
+ * @param {string[]} [argopts] The passthrough options
+ * @return {object} The command config
  */
 const handleOpts = (config, name, argv, argopts = []) => {
   // Append any user specificed opts
@@ -56,8 +73,12 @@ const handleOpts = (config, name, argv, argopts = []) => {
   return _.merge({}, config, {args: argopts});
 };
 
-/*
+/**
  * Helper to get passthru options
+ *
+ * @param {object} [options] The tooling options
+ * @param {object} [answers] The parsed answers
+ * @return {string[]} The passthrough options eg --name=value
  */
 const handlePassthruOpts = (options = {}, answers = {}) => _(options)
   .map((value, key) => _.merge({}, {name: key}, value))
@@ -65,8 +86,13 @@ const handlePassthruOpts = (options = {}, answers = {}) => _(options)
   .map(value => `--${value.name}=${answers[value.name]}`)
   .value();
 
-/*
+/**
  * Helper to convert a command into config object
+ *
+ * @param {string|string[]|object} cmd The command or a map of service to command
+ * @param {string} service The default service
+ * @param {Object<string, number>} sapis Map of service name to service api
+ * @return {{command: (string|string[]), sapi: (number|undefined), service: string}} The command config
  */
 const parseCommand = (cmd, service, sapis) => {
   const command = (_.isObject(cmd) && !isStringy(cmd)) ? cmd[_.first(_.keys(cmd))] : cmd;
@@ -79,7 +105,17 @@ const parseCommand = (cmd, service, sapis) => {
   };
 };
 
-// adds required methods to ensure the lando v3 debugger can be injected into v4 things
+/**
+ * Turns the cmd entries of a tooling command into run configs with service, command and args resolved.
+ *
+ * @param {Array<string|string[]|object>} cmd The commands
+ * @param {string} service The default service
+ * @param {string} name The tooling command
+ * @param {object} [options] The tooling options
+ * @param {object} [answers] The parsed answers
+ * @param {Object<string, number>} [sapis] Map of service name to service api
+ * @return {Array<{command: string[], service: string}>} The command configs
+ */
 module.exports = (cmd, service, name, options = {}, answers = {}, sapis = {}) => _(cmd)
   // Put into an object so we can handle "multi-service" tooling
   .map(cmd => parseCommand(cmd, service, sapis))

@@ -4,13 +4,14 @@ const {isIP} = require('net');
 
 const stringer = require('./spawn-sync-stringer');
 
-/*
+/**
  * Returns the windows host ip as seen from inside a wsl2 vm running in "nat" networking mode
  *
  * In nat mode the default gateway of the wsl2 vm _is_ the windows host eg the ip of the "vEthernet (WSL)" adapter
  * on the windows side, this is the address a container needs in order to reach something listening on windows
  *
  * @see https://learn.microsoft.com/en-us/windows/wsl/networking#accessing-windows-networking-apps-from-linux-host-ip
+ * @return {string|undefined} The ipv4 address or undefined if there is none
  */
 module.exports = () => {
   try {

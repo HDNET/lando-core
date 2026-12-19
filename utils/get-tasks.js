@@ -7,8 +7,12 @@ const path = require('path');
 // @NOTE: the various caches below are all optional config keys so they may be undefined
 const exists = require('./exists-sync');
 
-/*
+/**
  * Helper to determine bootstrap level
+ *
+ * @param {object} config The merged app config
+ * @param {string} command The tooling command id
+ * @return {string} The bootstrap level eg app|engine
  */
 const getBsLevel = (config, command) => {
   // only a full app bootstrap has the factory that builds the _init service
@@ -25,8 +29,11 @@ const getBsLevel = (config, command) => {
   else return (!exists(config.composeCache)) ? 'app' : 'engine';
 };
 
-/*
+/**
  * Helper to load cached file without cache module
+ *
+ * @param {string} file The cache file
+ * @return {*} The cached data or an empty object
  */
 const loadCacheFile = file => {
   try {
@@ -37,8 +44,11 @@ const loadCacheFile = file => {
   }
 };
 
-/*
+/**
  * Helper to run the app task runner
+ *
+ * @param {string} command The tooling command
+ * @return {function(object, object): Promise<*>} The task runner taking argv and the lando instance
  */
 const appRunner = command => (argv, lando) => {
   const app = lando.getApp(argv._app.root);
@@ -48,8 +58,12 @@ const appRunner = command => (argv, lando) => {
   .then(() => app.init({noEngine: '_init' === service}).then(() => _.find(app.tasks, {command}).run(argv)));
 };
 
-/*
+/**
  * Helper to return the engine task runner
+ *
+ * @param {object} config The merged app config
+ * @param {string} command The tooling command
+ * @return {function(object, object): Promise<*>} The task runner taking argv and the lando instance
  */
 const engineRunner = (config, command) => (argv, lando) => {
   const AsyncEvents = require('./../lib/events');
@@ -101,6 +115,14 @@ const engineRunner = (config, command) => (argv, lando) => {
   .then(() => require('./build-tooling-task')(task, lando).run(argv));
 };
 
+/**
+ * Returns the cli tasks for the app tooling plus the cached core tasks.
+ *
+ * @param {object} [config] The app config
+ * @param {object} [argv] The parsed argv
+ * @param {object[]} [tasks] The tasks to add to
+ * @return {object[]} The tasks
+ */
 module.exports = (config = {}, argv = {}, tasks = []) => {
   const hasRecipe = exists(config.recipeCache) && _.has(config, 'recipe');
   const {toolingRoutes, ...recipe} = hasRecipe ? JSON.parse(fs.readFileSync(config.recipeCache, {encoding: 'utf-8'})) : {};

@@ -6,6 +6,12 @@ const path = require('path');
 const os = require('os');
 const {parse} = require('ini');
 
+/**
+ * Writes the registry auth from the home .npmrc into the plugin config file when enabled.
+ *
+ * @param {object} lando The lando instance
+ * @return {Promise<void>}
+ */
 module.exports = async lando => {
   if (!lando.config.loadNpmrcForPluginAuth) {
     return;

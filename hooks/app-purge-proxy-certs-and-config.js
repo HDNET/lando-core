@@ -4,6 +4,13 @@ const fs = require('fs');
 const path = require('path');
 const remove = require('../utils/remove');
 
+/**
+ * Removes the proxy certs and proxy config files of the app.
+ *
+ * @param {object} app The app
+ * @param {object} lando The lando instance
+ * @return {Promise<void>}
+ */
 module.exports = async (app, lando) => {
   const certsDir = path.join(lando.config.userConfRoot, 'certs');
   const proxyConfigDir = lando.config.proxyConfigDir;

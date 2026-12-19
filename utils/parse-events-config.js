@@ -5,7 +5,13 @@ const _ = require('lodash');
 
 const {nanoid} = require('nanoid');
 
-// Helper to find the default service
+/**
+ * Helper to find the default service
+ *
+ * @param {object} [data] The event data
+ * @param {string} [defaultService] The fallback service
+ * @return {string} The service name
+ */
 const getDefaultService = (data = {}, defaultService = 'appserver') => {
   // if this is an event built on a service-dynamic command
   if (_.has(data, 'service') && _.startsWith(data.service, ':')) {
@@ -24,18 +30,41 @@ const getDefaultService = (data = {}, defaultService = 'appserver') => {
   return defaultService;
 };
 
-// Helper to find a command
+/**
+ * Helper to find a command
+ *
+ * @param {string|string[]|object} cmd The command or a map of service to command
+ * @return {string|string[]} The command
+ */
 const getCommand = cmd => typeof cmd === 'object' ? cmd[getFirstKey(cmd)] : cmd;
 
-// Key find helper
+/**
+ * Key find helper
+ *
+ * @param {object} obj The object
+ * @return {string|undefined} The first key
+ */
 const getFirstKey = obj => _.first(_.keys(obj));
 
-// Helper to find a service
+/**
+ * Helper to find a service
+ *
+ * @param {string|string[]|object} cmd The command or a map of service to command
+ * @param {object} [data] The event data
+ * @param {string} [defaultService] The fallback service
+ * @return {string} The service name
+ */
 const getService = (cmd, data = {}, defaultService = 'appserver') => {
   return typeof cmd === 'object' ? getFirstKey(cmd) : getDefaultService(data, defaultService);
 };
 
-// apps built from the compose cache for a fast tooling or exec run have no tasks yet
+/**
+ * apps built from the compose cache for a fast tooling or exec run have no tasks yet
+ *
+ * @param {object} app The app
+ * @param {object} lando The lando instance
+ * @return {object[]} The tooling tasks
+ */
 const getToolingTasks = (app, lando) => {
   if (app.tasks) return app.tasks;
   const tooling = _.isArray(app.config.tooling)
@@ -44,7 +73,15 @@ const getToolingTasks = (app, lando) => {
   return _.map(tooling, task => require('./build-tooling-task')(task, lando));
 };
 
-// adds required methods to ensure the lando v3 debugger can be injected into v4 things
+/**
+ * Turns the commands of a Landofile event into run objects or lando tooling tasks.
+ *
+ * @param {Array<string|string[]|object>} cmds The event commands
+ * @param {object} app The app
+ * @param {object} data The event data
+ * @param {object} lando The lando instance
+ * @return {object[]} The run objects, or the tooling task and answers for lando commands
+ */
 module.exports = (cmds, app, data, lando) => _.map(cmds, cmd => {
   // Discover the service
   const service = getService(cmd, data, app._defaultService);

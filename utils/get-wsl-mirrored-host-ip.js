@@ -40,4 +40,9 @@ Get-NetIPAddress -AddressFamily IPv4 -InterfaceIndex $bestRoute.InterfaceIndex -
   Select-Object -First 1 -ExpandProperty IPAddress
 `;
 
+/**
+ * Returns the windows host ip as seen from inside a wsl2 vm running in "mirrored" networking mode.
+ *
+ * @return {string|undefined} The ipv4 address or undefined if there is none
+ */
 module.exports = () => getWinIP(SCRIPT);

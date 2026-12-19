@@ -4,10 +4,12 @@ const {isIP} = require('net');
 
 const stringer = require('./spawn-sync-stringer');
 
-/*
+/**
  * Returns the wsl2 vms _own_ physical ip eg the source address it uses for outbound traffic
  *
  * This is only useful as a fallback, it gets containers to the wsl2 side of things but never to windows
+ *
+ * @return {string|undefined} The ipv4 address or undefined if there is none
  */
 module.exports = () => {
   try {
