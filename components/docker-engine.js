@@ -96,6 +96,9 @@ class DockerEngine extends Dockerode {
 
       // finished event
       const finished = (err, output) => {
+        // the daemon reports a failed build step or pull inside the stream, followProgress does not turn that into err
+        const failed = (output ?? []).find(event => event?.errorDetail || event?.error);
+        if (!err && failed) err = new Error(failed.errorDetail?.message ?? failed.error);
         // if an error then fire error event
         if (err) builder.emit('error', err, output);
         // fire done no matter what?
@@ -394,6 +397,9 @@ class DockerEngine extends Dockerode {
 
       // finished event
       const finished = (err, output) => {
+        // the daemon reports a failed build step or pull inside the stream, followProgress does not turn that into err
+        const failed = (output ?? []).find(event => event?.errorDetail || event?.error);
+        if (!err && failed) err = new Error(failed.errorDetail?.message ?? failed.error);
         // if an error then fire error event
         if (err) puller.emit('error', err, output);
         // fire done no matter what?
