@@ -2,12 +2,18 @@
 
 const _ = require('lodash');
 
+/**
+ * Adds the tooling tasks that run on the _init service to the app tasks.
+ *
+ * @param {object} app The app
+ * @param {object} lando The lando instance
+ * @return {Promise<void>}
+ */
 module.exports = async (app, lando) => {
   if (!_.isEmpty(_.get(app, 'config.tooling', {}))) {
     app.log.verbose('additional tooling detected');
 
     // Add the _init tasks for the bootstrap event!
-    // TODO(flo): They are duplicated through "app-add-tooling" but I do not care for now!
     _.forEach(require('../utils/get-tooling-tasks')(app.config.tooling, app), task => {
       if (task.service !== '_init') {
         return;

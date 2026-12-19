@@ -8,6 +8,8 @@ module.exports = async (app, lando) => {
 
     // Add the tasks after we init the app
     _.forEach(require('../utils/get-tooling-tasks')(app.config.tooling, app), task => {
+      // the bootstrap already added the _init tasks
+      if (task.service === '_init' && _.some(app.tasks, {command: task.name})) return;
       const service = task.service;
       // ensure all v3 services have their appMount set to /app
       const v3Mounts = _(_.get(app, 'info', []))
