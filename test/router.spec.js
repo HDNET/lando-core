@@ -25,5 +25,18 @@ describe('router', () => {
       expect(error.message).to.equal('command failed');
       expect(calls.slice(-2)).to.deep.equal(['kill', 'remove']);
     });
+
+    it('should not mix the args of the lando command into a string command', async () => {
+      const argv = process.argv;
+      process.argv = ['node', 'lando', 'rebuild', '-y'];
+      const runs = [];
+      const compose = async (run, datum) => run === 'run' && runs.push(datum.opts.cmd);
+      try {
+        await router.run({compose: [], project: 'app', cmd: 'composer install', opts: {}}, compose, {isRunning: async () => true});
+      } finally {
+        process.argv = argv;
+      }
+      expect(runs[0]).to.deep.equal(['/bin/sh', '-c', 'composer install']);
+    });
   });
 });

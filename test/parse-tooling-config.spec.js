@@ -49,4 +49,10 @@ describe('parse-tooling-config', function() {
     expect(config[0].service).to.equal('appserver');
     expect(config[0].args).to.deep.equal(['install']);
   });
+
+  it('should pass the args of a multiline command only once', function() {
+    const answers = {_eventArgs: ['node', 'lando', 'setup', 'foo']};
+    const config = parseToolingConfig(['echo one\necho two'], 'appserver', 'setup', {}, answers, {appserver: 3});
+    expect(config[0].command.filter(arg => arg === 'foo')).to.have.lengthOf(1);
+  });
 });

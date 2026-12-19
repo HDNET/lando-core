@@ -87,9 +87,12 @@ module.exports = (cmd, service, name, options = {}, answers = {}, sapis = {}) =>
   .map(config => handleDynamic(config, answers._eventArgs ?? process.argv, answers, sapis, name))
   // Add in any argv extras if they've been passed in
   .map(config => handleOpts(config, name, answers._eventArgs ?? process.argv, handlePassthruOpts(options, answers)))
-  // Wrap the command in /bin/sh if that makes sense
-  .map(config => ({...config, command: require('./shell-escape')(config.command, true, config.args, config.sapi)}))
-  // Add any args to the command and compact to remove undefined
-  .map(config => ({...config, command: _.compact(config.command.concat(config.args))}))
+  // Wrap the command in /bin/sh if that makes sense, multiline scripts get the args from shell-escape already
+  .map(config => {
+    const args = config.args ?? [];
+    const multiline = require('./is-stringy')(config.command) && config.command.split('\n').length > 1;
+    const command = require('./shell-escape')(config.command, true, args, config.sapi);
+    return {...config, command: _.compact(multiline ? command : command.concat(args))};
+  })
   // Put into an object
   .value();
