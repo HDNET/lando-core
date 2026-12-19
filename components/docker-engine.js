@@ -16,9 +16,19 @@ const makeError = require('../utils/make-error');
 const makeSuccess = require('../utils/make-success');
 const mergePromise = require('../utils/merge-promise');
 
-const read = require('../utils/read-file');
 const remove = require('../utils/remove');
-const write = require('../utils/write-file');
+
+/**
+ * Rewrites CRLF to LF in every text file of a build context, binary files are left as they are.
+ *
+ * @param {string} context The build context dir.
+ */
+const forcePosixLineEndings = context => {
+  for (const file of fs.globSync(path.join(context, '**/*')).filter(file => fs.statSync(file).isFile())) {
+    const contents = fs.readFileSync(file);
+    if (!contents.includes(0)) fs.writeFileSync(file, contents.toString('utf8').replace(/\r\n/g, '\n'));
+  }
+};
 
 class DockerEngine extends Dockerode {
   static name = 'docker-engine';
@@ -145,11 +155,7 @@ class DockerEngine extends Dockerode {
     fs.copySync(dockerfile, path.join(context, 'Dockerfile'));
 
     // on windows we want to ensure the build context has linux line endings
-    if (process.platform === 'win32') {
-      for (const file of fs.globSync(path.join(context, '**/*')).filter(file => fs.statSync(file).isFile())) {
-        write(file, read(file), {forcePosixLineEndings: true});
-      }
-    }
+    if (process.platform === 'win32') forcePosixLineEndings(context);
 
     // collect some args we can merge into promise resolution
     // @TODO: obscure auth?
@@ -239,11 +245,7 @@ class DockerEngine extends Dockerode {
     }
 
     // on windows we want to ensure the build context has linux line endings
-    if (process.platform === 'win32') {
-      for (const file of fs.globSync(path.join(context, '**/*')).filter(file => fs.statSync(file).isFile())) {
-        write(file, read(file), {forcePosixLineEndings: true});
-      }
-    }
+    if (process.platform === 'win32') forcePosixLineEndings(context);
 
     // copy the dockerfile to the correct place and reset
     fs.copySync(dockerfile, path.join(context, 'Dockerfile'));
