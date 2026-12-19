@@ -86,13 +86,13 @@ const engineRunner = (config, command) => (argv, lando) => {
   app.mounts = _.merge({}, v3Mounts, app.mounts);
 
   // mix in mount if applicable
-  if (!task.dir && _.has(app, `mounts.${service}`)) task.appMount = app.mounts[service];
+  if (!task.dir && _.has(app.mounts, [service])) task.appMount = app.mounts[service];
 
   // and working dir data if no dir or appMount
   if (!task.dir) {
-    const sconf = _.get(app, `config.services.${service}`, {});
+    const sconf = _.get(app, ['config', 'services', service], {});
     const workdir = sconf?.overrides?.working_dir ?? sconf?.working_dir;
-    if (workdir) task.dir = app.config.services[service].working_dir;
+    if (workdir) task.dir = workdir;
   }
 
   // Final event to modify and then load and run
