@@ -1,8 +1,10 @@
 #!/bin/bash
 set -e
+set -o pipefail
 
 # Get the lando logger
 . /helpers/log.sh
+. /helpers/sql-env.sh
 
 # Set the module
 LANDO_MODULE="sqlimport"
@@ -14,15 +16,16 @@ HOST=localhost
 SERVICE=$LANDO_SERVICE_NAME
 
 # Get type-specific config
-if [[ ${POSTGRES_DB} != '' ]]; then
-  DATABASE=${POSTGRES_DB:-database}
+if [ "$SQL_POSTGRES" = "true" ]; then
+  DATABASE=${POSTGRES_DB:-${POSTGRES_USER:-postgres}}
   PORT=${LANDO_DB_IMPORT_PORT:-5432}
-  USER=${LANDO_DB_IMPORT_USER:-postgres}
+  USER=${LANDO_DB_IMPORT_USER:-${POSTGRES_USER:-postgres}}
 else
-  DATABASE=${MYSQL_DATABASE:-database}
+  DATABASE=${MYSQL_DATABASE:-${MARIADB_DATABASE:-database}}
   PORT=${LANDO_DB_IMPORT_PORT:-3306}
   USER=${LANDO_DB_IMPORT_USER:-root}
 fi
+sql_env_passwords "$USER"
 
 # PARSE THE ARGZZ
 while (( "$#" )); do
@@ -76,13 +79,14 @@ if [ ! -z "$FILE" ]; then
     exit 1;
   fi
 
-  CMD="$FILE"
+  # stays quoted until the eval at the end so paths with spaces survive
+  CMD='"$FILE"'
 else
   # Build DB specific connection string
-  if [[ ${POSTGRES_DB} != '' ]]; then
+  if [ "$SQL_POSTGRES" = "true" ]; then
     CMD="psql postgresql://$USER@$HOST:$PORT/$DATABASE"
   else
-    CMD="mysql -h $HOST -P $PORT -u $USER ${LANDO_EXTRA_DB_IMPORT_ARGS}"
+    CMD="$SQL_MYSQL_CLIENT -h $HOST -P $PORT -u $USER ${LANDO_EXTRA_DB_IMPORT_ARGS}"
   fi
 
   # Read stdin into DB
@@ -99,13 +103,13 @@ if [ "$WIPE" == "true" ]; then
   lando_yellow "NOTE: See the --no-wipe flag to avoid this step!"
 
   # DO db specific wiping
-  if [[ ${POSTGRES_DB} != '' ]]; then
+  if [ "$SQL_POSTGRES" = "true" ]; then
     # Drop and recreate database
     psql postgresql://$USER@$HOST:$PORT/postgres -c "DROP DATABASE IF EXISTS $DATABASE" --quiet --echo-errors
     psql postgresql://$USER@$HOST:$PORT/postgres -c "CREATE DATABASE $DATABASE" --quiet --echo-errors
   else
     # Connection string
-    SQLSTART="mysql -h $HOST -P $PORT -u $USER ${LANDO_EXTRA_DB_IMPORT_ARGS}"
+    SQLSTART="$SQL_MYSQL_CLIENT -h $HOST -P $PORT -u $USER ${LANDO_EXTRA_DB_IMPORT_ARGS}"
 
     # Drop and recreate database
     $SQLSTART -e "DROP DATABASE IF EXISTS \`${DATABASE}\`"
@@ -114,7 +118,7 @@ if [ "$WIPE" == "true" ]; then
 fi
 
 # Check to see if we have any unzipping options or GUI needs
-if command -v gunzip >/dev/null 2>&1 && gunzip -t $FILE >/dev/null 2>&1; then
+if command -v gunzip >/dev/null 2>&1 && gunzip -t "$FILE" >/dev/null 2>&1; then
   echo "Gzipped file detected!"
   if command -v pv >/dev/null 2>&1; then
     CMD="pv $CMD"
@@ -122,7 +126,7 @@ if command -v gunzip >/dev/null 2>&1 && gunzip -t $FILE >/dev/null 2>&1; then
     CMD="cat $CMD"
   fi
   CMD="$CMD | gunzip"
-elif command -v unzip >/dev/null 2>&1 && unzip -t $FILE >/dev/null 2>&1; then
+elif command -v unzip >/dev/null 2>&1 && unzip -t "$FILE" >/dev/null 2>&1; then
   echo "Zipped file detected!"
   CMD="unzip -p $CMD"
   if command -v pv >/dev/null 2>&1; then
@@ -137,12 +141,17 @@ else
 fi
 
 # Build DB specific import command
-if [[ ${POSTGRES_DB} != '' ]]; then
+if [ "$SQL_POSTGRES" = "true" ]; then
   CMD="$CMD | psql --quiet --echo-errors postgresql://$USER@$HOST:$PORT/$DATABASE"
 else
-  CMD="$CMD | mysql -h $HOST -P $PORT -u $USER ${LANDO_EXTRA_DB_IMPORT_ARGS} $DATABASE"
+  CMD="$CMD | $SQL_MYSQL_CLIENT -h $HOST -P $PORT -u $USER ${LANDO_EXTRA_DB_IMPORT_ARGS} $DATABASE"
 fi
 
 # Import
 lando_pink "Importing $FILE..."
-eval "$CMD" && lando_green "Import complete!" || lando_red "Import failed."
+if eval "$CMD"; then
+  lando_green "Import complete!"
+else
+  lando_red "Import failed."
+  exit 1
+fi
