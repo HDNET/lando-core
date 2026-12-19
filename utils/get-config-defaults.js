@@ -21,12 +21,14 @@ const getBuildEngineVersion = (platform = process.landoPlatform ?? process.platf
 // Default config
 const defaultConfig = options => ({
   orchestratorSeparator: '_',
-  orchestratorVersion: '2.40.3',
+  orchestratorVersion: '5.1.1',
   configSources: [],
   coreBase: path.resolve(__dirname, '..'),
   disablePlugins: [],
   dockerBin: require('../utils/get-docker-x')(),
   dockerBinDir: require('../utils/get-docker-bin-path')(),
+  // most ci services set CI=true, set LANDO_CI to override
+  ci: Boolean(process.env.CI) && process.env.CI !== 'false',
   env: process.env,
   home: os.homedir(),
   isArmed: _.includes(['arm64', 'aarch64'], process.arch),

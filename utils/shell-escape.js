@@ -24,7 +24,7 @@ module.exports = (command, wrap = false, args = process.argv.slice(3), sapi = 3)
 
   // if api 4 then just prepend and we will handle it downstream
   if (sapi === 4) {
-    if (_.isString(command)) command = require('string-argv')(command);
+    if (_.isString(command)) command = require('string-argv').parseArgsStringToArgv(command);
     return ['/etc/lando/exec.sh', ...command];
   }
 
@@ -34,7 +34,7 @@ module.exports = (command, wrap = false, args = process.argv.slice(3), sapi = 3)
   }
 
   // Parse the command if its a string
-  if (_.isString(command)) command = require('string-argv')(command);
+  if (_.isString(command)) command = require('string-argv').parseArgsStringToArgv(command);
 
   // Wrap in shell if specified
   if (wrap && !_.isEmpty(_.intersection(command, ['&', '&&', '|', '||', '<<', '<', '>', '>>', '$']))) {

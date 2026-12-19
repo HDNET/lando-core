@@ -5,7 +5,6 @@ const hasher = require('object-hash');
 const merge = require('../utils/merge');
 const path = require('path');
 const parseUrl = require('../utils/parse-proxy-url');
-const url = require('url');
 
 /*
  * Helper to scanPorts
@@ -131,12 +130,10 @@ const normalizeRoutes = (services = {}) => Object.fromEntries(_.map(services, (r
 
     // at this point we should be able to parse the hostname
     // @TODO: do we need to try/catch this?
-    // @NOTE: lets hold off on URL.parse until more people reliable have a node20 ready cli
-    // const {hostname, port, pathname} = URL.parse(route.hostname);
-    const {hostname, port, pathname} = url.parse(route.hostname);
+    const {hostname, port, pathname} = new URL(route.hostname);
 
     // and rebase the whole thing
-    route = merge({}, [defaults, {port: _.isNil(port) ? '80' : port, pathname}, route, {hostname}], ['merge:key', 'replace']);
+    route = merge({}, [defaults, {port: port || '80', pathname}, route, {hostname}], ['merge:key', 'replace']);
 
     // wildcard replacement back
     route.hostname = route.hostname.replace(/__wildcard__/g, '*');
@@ -190,7 +187,7 @@ const parseRoutes = (service, urls = [], sslReady, labels = {}) => {
     rule.middlewares.push({name: 'lando', key: 'headers.customrequestheaders.X-Lando', value: 'on'});
 
     // Add in any path stripping middleware we need it
-    if (rule.pathname.length > 1) {
+    if (rule.pathname.length > 1 && _.get(rule, 'stripPrefix', true)) {
       rule.middlewares.push({name: 'stripprefix', key: 'stripprefix.prefixes', value: rule.pathname});
     }
 
@@ -255,6 +252,12 @@ module.exports = async (app, lando) => {
         return Promise.reject(`Lando could not detect an open port amongst: ${allPorts}`);
       }
 
+      for (const [port, fallback] of [[lando.config.proxyHttpPort, ports.http], [lando.config.proxyHttpsPort, ports.https]]) {
+        if (String(port) === String(fallback)) continue;
+        const owner = require('../utils/get-port-owner')(port);
+        app.addMessage(require('../messages/proxy-port-fallback-warning')(port, fallback, owner));
+      }
+
       // Build the proxy
       const LandoProxy = lando.factory.get('_proxy');
       const proxyData = new LandoProxy(ports.http, ports.https, lando.config);
@@ -281,10 +284,9 @@ module.exports = async (app, lando) => {
       }
 
       // Get list of services that *should* have certs for SSL
-      const sslReady = _(_.get(app, 'config.services', []))
-        .map((data, name) => _.merge({}, data, {name}))
-        .filter(data => data.ssl)
-        .map(data => data.name)
+      const sslReady = _(app.info)
+        .filter(data => data?.hasCerts)
+        .map(data => data.service)
         .value();
 
       // Make sure we augment ssl ready if we have served by candidates
@@ -323,29 +325,29 @@ module.exports = async (app, lando) => {
       service.labels['traefik.enable'] = true;
       service.labels['traefik.docker.network'] = lando.config.proxyNet;
       service.environment.LANDO_PROXY_PASSTHRU = _.toString(lando.config.proxyPassThru);
-      const proxyVolume = `${lando.config.proxyName}_proxy_config`;
       return {
         services: _.set({}, service.name, {
           networks: {'lando_proxyedge': {}},
           labels: service.labels,
           environment: service.environment,
           volumes: [
-            `${proxyVolume}:/proxy_config`,
+            `${lando.config.proxyConfigDir}:/proxy_config`,
             `${lando.config.userConfRoot}/scripts/proxy-certs.sh:/scripts/100-proxy-certs`,
           ],
         }),
         networks: {'lando_proxyedge': {name: lando.config.proxyNet, external: true}},
-        volumes: _.set({}, proxyVolume, {external: true}),
       };
     })
 
     // Add to our app
     // @NOTE: we can't add this in the normal way since this happens AFTER our app
     // has been initialized
-    .then(result => {
+    .then(async result => {
       app.add(new app.ComposeService('proxy', {}, ...result));
       app.compose = lando.utils.dumpComposeData(app.composeData, app._dir);
       app.log.debug('app now has proxy compose files', app.compose);
+      // redump the combined file so it also has the proxy stuff
+      await lando.utils.dumpComposeConfig(app.engine, app.compose, app.project, app._dir, app.log);
     })
 
     // Warn the user if this fails

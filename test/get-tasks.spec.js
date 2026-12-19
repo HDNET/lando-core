@@ -47,6 +47,24 @@ describe('get-tasks', () => {
     fs.rmSync(tmpdir, {force: true, recursive: true});
   });
 
+  it('should bootstrap the full app only for tooling that needs the _init service', () => {
+    const composeCache = path.join(tmpdir, 'compose.cache');
+    fs.writeFileSync(composeCache, '{}');
+    const config = {
+      composeCache,
+      tooling: {
+        fast: {service: 'appserver', cmd: 'true'},
+        init: {service: '_init', cmd: 'true'},
+        evented: {service: 'appserver', cmd: 'true'},
+      },
+      events: {'post-evented': [{_init: 'true'}]},
+    };
+
+    findTask(getTasks(config, {_: ['fast']}), 'fast').level.should.equal('engine');
+    findTask(getTasks(config, {_: ['init']}), 'init').level.should.equal('app');
+    findTask(getTasks(config, {_: ['evented']}), 'evented').level.should.equal('app');
+  });
+
   it('should let landofile tooling win over route commands on the warm path', () => {
     const app2 = path.join(tmpdir, 'app2');
     const recipeCache = writeRecipe({

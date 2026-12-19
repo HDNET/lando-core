@@ -10,6 +10,12 @@ const defaults = {
   env: {...process.env, WSL_UTF8: 1},
 };
 
+/**
+ * Returns whether wsl and its windows features are installed and which default version it uses.
+ *
+ * @param {object} [options] Options merged into the run-command defaults
+ * @return {Promise<{installed: boolean, features: boolean, version: (string|undefined)}>} The wsl status
+ */
 module.exports = async (options = {}) => {
   const args = ['-Command', 'wsl --status'];
   const opts = merge({}, defaults, options);

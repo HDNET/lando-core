@@ -5,7 +5,13 @@ const _ = require('lodash');
 
 const {nanoid} = require('nanoid');
 
-// Helper to find the default service
+/**
+ * Helper to find the default service
+ *
+ * @param {object} [data] The event data
+ * @param {string} [defaultService] The fallback service
+ * @return {string} The service name
+ */
 const getDefaultService = (data = {}, defaultService = 'appserver') => {
   // if this is an event built on a service-dynamic command
   if (_.has(data, 'service') && _.startsWith(data.service, ':')) {
@@ -24,21 +30,62 @@ const getDefaultService = (data = {}, defaultService = 'appserver') => {
   return defaultService;
 };
 
-// Helper to find a command
+/**
+ * Helper to find a command
+ *
+ * @param {string|string[]|object} cmd The command or a map of service to command
+ * @return {string|string[]} The command
+ */
 const getCommand = cmd => typeof cmd === 'object' ? cmd[getFirstKey(cmd)] : cmd;
 
-// Key find helper
+/**
+ * Key find helper
+ *
+ * @param {object} obj The object
+ * @return {string|undefined} The first key
+ */
 const getFirstKey = obj => _.first(_.keys(obj));
 
-// Helper to find a service
+/**
+ * Helper to find a service
+ *
+ * @param {string|string[]|object} cmd The command or a map of service to command
+ * @param {object} [data] The event data
+ * @param {string} [defaultService] The fallback service
+ * @return {string} The service name
+ */
 const getService = (cmd, data = {}, defaultService = 'appserver') => {
   return typeof cmd === 'object' ? getFirstKey(cmd) : getDefaultService(data, defaultService);
 };
 
-// adds required methods to ensure the lando v3 debugger can be injected into v4 things
-module.exports = (cmds, app, data = {}) => _.map(cmds, cmd => {
+/**
+ * apps built from the compose cache for a fast tooling or exec run have no tasks yet
+ *
+ * @param {object} app The app
+ * @param {object} lando The lando instance
+ * @return {object[]} The tooling tasks
+ */
+const getToolingTasks = (app, lando) => {
+  if (app.tasks) return app.tasks;
+  const tooling = _.isArray(app.config.tooling)
+    ? app.config.tooling
+    : require('./get-tooling-tasks')(app.config.tooling, app);
+  return _.map(tooling, task => require('./build-tooling-task')(task, lando));
+};
+
+/**
+ * Turns the commands of a Landofile event into run objects or lando tooling tasks.
+ *
+ * @param {Array<string|string[]|object>} cmds The event commands
+ * @param {object} app The app
+ * @param {object} data The event data
+ * @param {object} lando The lando instance
+ * @return {object[]} The run objects, or the tooling task and answers for lando commands
+ */
+module.exports = (cmds, app, data, lando) => _.map(cmds, cmd => {
   // Discover the service
   const service = getService(cmd, data, app._defaultService);
+
   // compute stdio based on compose major version
   const cstdio = _.get(app, '_config.orchestratorMV', 2) ? 'inherit' : ['inherit', 'pipe', 'pipe'];
 
@@ -52,6 +99,21 @@ module.exports = (cmds, app, data = {}) => _.map(cmds, cmd => {
 
   // if array then just join it together
   if (_.isArray(cmd)) cmd = cmd.join(' ');
+
+  if ('lando' === service) {
+    const args = require('string-argv').parseArgsStringToArgv(cmd);
+    const toolingTask = _.find(getToolingTasks(app, lando), task => task.command.split(' ')[0] === args[0]);
+    if (undefined === toolingTask) {
+      throw new Error('Could not find tooling command: ' + args[0]);
+    }
+
+    // a fresh parser because the yargs singleton holds the argv of the running command
+    const argv = require('yargs/yargs')(args.slice(1)).help(false).version(false).parse();
+    return {
+      toolingTask,
+      answers: {..._.omit(argv, ['_', '$0']), _eventArgs: args, _app: app},
+    };
+  }
 
   // lando 4 services
   // @NOTE: lando 4 service events will change once we have a complete hook system
@@ -76,6 +138,19 @@ module.exports = (cmds, app, data = {}) => _.map(cmds, cmd => {
     _.get(app, 'v4.servicesList', []),
   ]).flatten().compact().uniq().value();
 
+
+  if ('_init' === service) {
+    return _.merge(
+      {},
+      require('./build-init-runner')(_.merge(
+        {},
+        require('./get-init-runner-defaults')(lando, {destination: app.root, name: app.project, _app: app}),
+        {cmd, workdir: '/app'},
+      )),
+      {isInitEventCommand: true},
+    );
+  }
+
   // Validate the service if we can
   // @NOTE fast engine runs might not have this data yet
   if (
@@ -95,6 +170,7 @@ module.exports = (cmds, app, data = {}) => _.map(cmds, cmd => {
     opts: {
       cstdio,
       mode: 'attach',
+      workdir: require('./get-app-mount')(service, app.info),
       user: require('./get-user')(service, app.info),
       services: [service],
       environment: {

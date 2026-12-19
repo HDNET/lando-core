@@ -37,10 +37,12 @@ module.exports = async (app, lando) => {
           if (!_.includes(error.message, 'is not connected to network')) throw error;
         })
         // Connect
-        .then(() => {
-          bridgeNet.connect({Container: proxyContainer, EndpointConfig: {Aliases: aliases}});
-          app.log.debug('aliased %j to the proxynet', aliases);
-        });
+        // a parallel start of another app can connect the proxy first
+        .then(() => bridgeNet.connect({Container: proxyContainer, EndpointConfig: {Aliases: aliases}}))
+        .catch(error => {
+          if (!_.includes(error.message, 'already exists')) throw error;
+        })
+        .then(() => app.log.debug('aliased %j to the proxynet', aliases));
     });
   });
 };

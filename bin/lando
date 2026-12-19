@@ -52,8 +52,11 @@ if (process.env.LANDO_DEBUG) {
 // }
 
 // and finally prefer --debug
+// @NOTE: --debug is a boolean flag so only an explicit "--debug=<scope>" sets the scope. without this
+// "lando --debug start" would enable the "start" namespace and print nothing at all
 if (argv.hasOption('--debug')) {
-  require('debug').enable(argv.getOption('--debug', {defaultValue: 'lando*'}));
+  const scope = process.argv.slice(2).find(arg => arg.startsWith('--debug='))?.slice('--debug='.length);
+  require('debug').enable(scope || 'lando*');
 }
 
 // debugger
@@ -68,7 +71,7 @@ debug('starting %o version %o runtime selector...', id, pjson.version);
 
 // allow envvars to override a few core things
 // @NOTE: we've kept these around for backwards compatibility, you probably shouldnt use them though
-const LOGLEVELCONSOLE = process.env.LANDO_CORE_LOGLEVELCONSOLE || debug.enabled ? 4 : undefined;
+const LOGLEVELCONSOLE = process.env.LANDO_CORE_LOGLEVELCONSOLE || (debug.enabled ? 4 : undefined);
 const ENVPREFIX = process.env.LANDO_CORE_ENVPREFIX;
 const USERCONFROOT = process.env.LANDO_CORE_USERCONFROOT;
 const RUNTIME = process.env.LANDO_CORE_RUNTIME;
@@ -108,6 +111,10 @@ const cores = [
   path.resolve(__dirname, '..'),
 ];
 
+if (typeof _.get(config, 'plugins.@lando/core') === 'string') {
+  cores.unshift(path.resolve(config.userConfRoot, config.plugins['@lando/core']));
+}
+
 // if appConfig points to a different core lets set that here
 if (typeof _.get(appConfig, 'plugins.@lando/core') === 'string') {
   cores.unshift(path.resolve(appConfig.root, appConfig.plugins['@lando/core']));
@@ -137,6 +144,33 @@ if (appConfig.recipe && !fs.existsSync(appConfig.recipeCache)) {
   if (fs.existsSync(process.landoAppCacheFile)) fs.unlinkSync(process.landoAppCacheFile);
 }
 
+// host.lando.internal is baked into the generated compose files so if it has moved on us eg the wsl2 vm restarted or
+// the windows network changed then running containers and what we have cached are stale
+try {
+  const {extraHost, moved} = require(`${COREBASE}/utils/get-host-lando-internal`)({
+    cacheDir: path.join(config.userConfRoot, 'cache'),
+    ideLocation: config.xdebugIdeLocation,
+  });
+
+  if (moved) {
+    const Log = require(`${COREBASE}/lib/logger`);
+    const updated = require(`${COREBASE}/utils/update-host-lando-internal`)(extraHost, {log: new Log(cli.defaultConfig())});
+    debug('pointed host.lando.internal at %o in running containers %o', extraHost, updated);
+  }
+
+  const cached = fs.existsSync(process.landoAppCacheFile ?? '')
+    ? JSON.parse(fs.readFileSync(process.landoAppCacheFile, {encoding: 'utf-8'}))
+    : {};
+
+  if (typeof cached.hostLandoInternal === 'string' && cached.hostLandoInternal !== extraHost) {
+    debug('host.lando.internal moved from %o to %o, purging compose cache', cached.hostLandoInternal, extraHost);
+    fs.unlinkSync(process.landoAppCacheFile);
+    if (fs.existsSync(process.landoTaskCacheFile)) fs.unlinkSync(process.landoTaskCacheFile);
+  }
+} catch (error) {
+  debug('could not check whether host.lando.internal is still valid %o', error.message);
+}
+
 // determine bs level
 const bsLevel = !_.isEmpty(appConfig) && !fs.existsSync(process.landoAppCacheFile) ? 'APP' : 'TASKS';
 
@@ -152,7 +186,16 @@ if (fs.existsSync(process.landoTaskCacheFile)) {
 } else {
   // NOTE: we require lando down here because it adds .5 seconds if we do it above
   const Lando = require(COREBASE);
-  const lando = new Lando(cli.defaultConfig(appConfig));
+  let lando;
+  try {
+    lando = new Lando(cli.defaultConfig(appConfig));
+  } catch (error) {
+    if (error.code !== 'LANDO_DOCKER_ENDPOINT') throw error;
+    // there is no lando yet whose error handler could report this
+    debug('could not summon lando %o', error);
+    console.error(cli.chalk.red(error.message));
+    process.exit(1);
+  }
   // add cli and appconfig for downstream usage
   lando.cli = cli;
   lando.appConfig = appConfig;
