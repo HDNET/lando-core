@@ -42,7 +42,7 @@ class DockerEngine extends Dockerode {
   // static supportedPlatforms = ['linux', 'wsl'];
 
   constructor(config, {
-    builder = DockerEngine.buildx,
+    builder = DockerEngine.builder,
     debug = DockerEngine.debug,
     orchestrator = DockerEngine.orchestrator,
   } = {}) {
@@ -107,6 +107,9 @@ class DockerEngine extends Dockerode {
 
       // finished event
       const finished = (err, output) => {
+        // the daemon reports a failed build step or pull inside the stream, followProgress does not turn that into err
+        const failed = (output ?? []).find(event => event?.errorDetail || event?.error);
+        if (!err && failed) err = new Error(failed.errorDetail?.message ?? failed.error);
         // if an error then fire error event
         if (err) builder.emit('error', err, output);
         // fire done no matter what?
@@ -211,7 +214,7 @@ class DockerEngine extends Dockerode {
         // handle resolve/reject
         buildxer.on('done', ({code, stdout, stderr}) => {
           debug('command %o done with code %o', args, code);
-          resolve(makeSuccess(merge({}, args, code, stdout, stderr)));
+          resolve(makeSuccess(merge({}, args, {code, stdout, stderr})));
         });
         buildxer.on('error', error => {
           debug('command %o error %o', args, error?.message);
@@ -335,7 +338,7 @@ class DockerEngine extends Dockerode {
     // build the image
     await this.build(dockerfile, {attach, context, sources, tag});
     // run the command
-    await this.run(command, {attach, createOptions, tag});
+    await this.run(command, {attach, createOptions, image: tag});
   }
 
   /*
@@ -397,6 +400,9 @@ class DockerEngine extends Dockerode {
 
       // finished event
       const finished = (err, output) => {
+        // the daemon reports a failed build step or pull inside the stream, followProgress does not turn that into err
+        const failed = (output ?? []).find(event => event?.errorDetail || event?.error);
+        if (!err && failed) err = new Error(failed.errorDetail?.message ?? failed.error);
         // if an error then fire error event
         if (err) puller.emit('error', err, output);
         // fire done no matter what?
@@ -439,7 +445,7 @@ class DockerEngine extends Dockerode {
    */
   async pullNRun(image, command, {auth, attach = false, createOptions = {}} = {}) {
     // pull the image
-    await this.pull(image, {attach, authconfig: auth});
+    await this.pull(image, {attach, auth});
     // run the command
     await this.run(command, {attach, createOptions, image});
   }
@@ -541,17 +547,20 @@ class DockerEngine extends Dockerode {
           // if we get here we should have access to the container object so we should be able to collect output?
           // extend the debugger
           const debug = this.debug.extend(`run:${image}:${container.id.slice(0, 4)}`);
+          // once per run, the lando debug shim opens new log files for every extend
+          const debugStdout = debug.extend('stdout');
+          const debugStderr = debug.extend('stderr');
           // collect and debug stdout
           runner.on('stdout', buffer => {
             stdouto += String(buffer);
             allo += String(buffer);
-            if (!attach) debug.extend('stdout')(String(buffer));
+            if (!attach) debugStdout(String(buffer));
           });
           // collect and debug stderr
           runner.on('stderr', buffer => {
             stderro += String(buffer);
             allo += String(buffer);
-            if (!attach) debug.extend('stderr')(String(buffer));
+            if (!attach) debugStderr(String(buffer));
           });
         });
 
@@ -607,3 +616,4 @@ class DockerEngine extends Dockerode {
 }
 
 module.exports = DockerEngine;
+module.exports.forcePosixLineEndings = forcePosixLineEndings;
