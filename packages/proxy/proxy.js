@@ -1,10 +1,6 @@
 'use strict';
 
-module.exports = async (service, {volume}) => {
-  // add this as a top level volume
-  // @TODO: do we actually need this snce its just for rundata and we are typing our volume?
-  service.tlvolumes[volume] = {external: true};
-
+module.exports = async (service, {configDir}) => {
   // add run data
   service.addLandoRunData({
     environment: {
@@ -12,7 +8,7 @@ module.exports = async (service, {volume}) => {
       LANDO_PROXY_KEY: `/lando/certs/${service.id}.${service.project}.key`,
       LANDO_PROXY_CONFIG_FILE: `/proxy_config/${service.id}.${service.project}.yaml`,
     },
-    volumes: [{type: 'volume', source: volume, target: '/proxy_config'}],
+    volumes: [`${configDir}:/proxy_config`],
   });
 
   // add hook file
