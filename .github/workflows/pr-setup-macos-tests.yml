@@ -19,7 +19,7 @@ jobs:
         node-version:
           - "24"
         os:
-          - macos-15
+          - macos-26
 
     steps:
       - name: Checkout code

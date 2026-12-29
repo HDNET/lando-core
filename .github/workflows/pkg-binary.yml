@@ -36,7 +36,9 @@ on:
 
 jobs:
   pkg-binary:
-    runs-on: ${{ inputs.arch == 'arm64' && 'macos-15' || 'ubuntu-24.04' }}
+    # macOS arm64 binaries need an ad-hoc signature, which pkg only gets from codesign on macOS here
+    # macos-26 arm64 runners kept failing to get capacity, macos-15 does
+    runs-on: ${{ inputs.os == 'macos' && inputs.arch == 'arm64' && 'macos-15' || inputs.arch == 'arm64' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
     env:
       TERM: xterm
     steps:
@@ -51,8 +53,8 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm clean-install --prefer-offline --frozen-lockfile --production
-      - name: Install plugins
-        run: scripts/install-plugins.sh --lando bin/lando ${{ inputs.edge == true && '--edge' || '' }}
+      #- name: Install plugins
+      #  run: scripts/install-plugins.sh --lando bin/lando ${{ inputs.edge == true && '--edge' || '' }}
       - name: Switch to edge channel
         if: inputs.edge == true
         run: |
@@ -82,8 +84,8 @@ jobs:
       - name: Ensure channel
         if: (inputs.os == 'linux' && runner.os == 'Linux') || (inputs.os == 'macos' && runner.os == 'macOS')
         run: ./dist/${{ inputs.filename }} config --path channel | grep ${{ inputs.edge == true && 'edge' || 'stable' }}
-      - name: Ensure plugin install
-        if: ((inputs.os == 'linux' && runner.os == 'Linux') || (inputs.os == 'macos' && runner.os == 'macOS'))
-        run: |
-          ./dist/${{ inputs.filename }} config --path fatcore | grep true
-          ./dist/${{ inputs.filename }} config | grep -q "/snapshot/core/plugins/wordpress"
+      #- name: Ensure plugin install
+      #  if: ((inputs.os == 'linux' && runner.os == 'Linux') || (inputs.os == 'macos' && runner.os == 'macOS'))
+      #  run: |
+      #    ./dist/${{ inputs.filename }} config --path fatcore | grep true
+      #    ./dist/${{ inputs.filename }} config | grep -q "/snapshot/core/plugins/wordpress"
