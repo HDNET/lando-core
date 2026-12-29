@@ -202,4 +202,22 @@ describe('compose', () => {
       expect(stopResult).to.be.an('object');
     });
   });
+
+  describe('#config', () => {
+    it('should return the correct default options when not specified');
+    it('#config should return an object.', () => {
+      const configResult = compose.config(
+        ['string1', 'string2'],
+        'my_project',
+        myOpts,
+      );
+      expect(configResult).to.be.an('object');
+    });
+
+    it('should include services of every profile', () => {
+      const {cmd} = compose.config(['a.yml'], 'my_project', {cmd: ['-o', 'out.yml']});
+      expect(cmd.slice(0, 2)).to.deep.equal(['--profile', '*']);
+      expect(cmd).to.include('config');
+    });
+  });
 });
