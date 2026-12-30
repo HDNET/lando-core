@@ -153,8 +153,13 @@ module.exports = {
       volumes.push(`${userConfRoot}/certs:/lando/certs`);
 
       // Add in some more dirz if it makes sense
-      if (home && _.get(_app, '_config.homeMount', true)) volumes.push(`${home}:/user:cached`);
-      else if (home && _.get(_app, 'config.keys', true)) volumes.push(`${path.join(home, '.ssh')}:/user/.ssh:cached`);
+      if (home && _.get(_app, '_config.homeMount', false)) volumes.push(`${home}:/user:cached`);
+      else if (home) {
+        const gitconfig = path.join(home, '.gitconfig');
+        if (_.get(_app, 'config.keys', true)) volumes.push(`${path.join(home, '.ssh')}:/user/.ssh:cached`);
+        // docker creates a directory on the host when the file is missing
+        if (fs.existsSync(gitconfig)) volumes.push(`${gitconfig}:/user/.gitconfig:cached`);
+      }
 
       // Handle cert refresh
       // @TODO: this might only be relevant to the proxy, if so let's move it there

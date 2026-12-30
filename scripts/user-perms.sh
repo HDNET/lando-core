@@ -118,11 +118,14 @@ if [ -z "$WEBROOT_HOME" ]; then
 fi
 lando_info "meUsers home directory: $WEBROOT_HOME"
 
-# Symlink the gitconfig
+# Include the gitconfig, git config --global replaces the file and that fails on a link to a mounted file
+if [ "$(readlink "$WEBROOT_HOME/.gitconfig")" = "/user/.gitconfig" ]; then
+  rm -f "$WEBROOT_HOME/.gitconfig"
+fi
 if [ -f "/user/.gitconfig" ] && [ ! -f "$WEBROOT_HOME/.gitconfig" ]; then
   mkdir -p "$WEBROOT_HOME"
-  ln -sf /user/.gitconfig "$WEBROOT_HOME/.gitconfig"
-  lando_info "Symlinked users .gitconfig."
+  printf '[include]\n\tpath = /user/.gitconfig\n' > "$WEBROOT_HOME/.gitconfig"
+  lando_info "Included users .gitconfig."
 fi
 
 # Symlink the known_hosts
