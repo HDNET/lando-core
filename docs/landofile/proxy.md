@@ -238,7 +238,7 @@ proxyDefaultKey: '/certs/cert.key'
 # configuration
 proxyCommand:
   - "/entrypoint.sh"
-  - "--log.level=DEBUG"
+  - "--log.level=ERROR"
   - "--api.insecure=true"
   - "--api.dashboard=false"
   - "--providers.docker=true"
