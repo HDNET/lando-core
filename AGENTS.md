@@ -9,6 +9,7 @@ Lando is a local development orchestration tool built around Docker, recipes, an
 - Use `npm`. Node 24 required.
 - Full verification: `npm test`. Focused unit test: `npx mocha --timeout 5000 test/<file>.spec.js`.
 - Integration tests: `npm run test:leia`. **Do not run locally** — they modify the host system and are CI-only.
+- After larger changes to builds, tooling, compose or the proxy: package the binary, then run `lando rebuild -y`, the tooling commands and a stop/start on a few real projects, at least one LAMP recipe and one with only compose services. Turn every find into a unit test, the project run is not repeatable enough on its own.
 - The `.lando.yml` at the project root is solely for docs work (VitePress); it has no relation to app code.
 
 ## Architecture
