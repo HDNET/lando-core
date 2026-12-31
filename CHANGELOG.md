@@ -1,6 +1,7 @@
 ## {{ UNRELEASED_VERSION }} - [{{ UNRELEASED_DATE }}]({{ UNRELEASED_LINK }})
 
 * Enabled `nativeSsh` by default in `ci` mode. Set `nativeSsh: false` or `LANDO_NATIVE_SSH=false` to keep host key checking off
+* Fixed commands that start with `node` and run through a shell, like `lando exec web -- "node --version"`, running the Lando binary instead of `node`
 
 ## v3.27.0 - [December 19, 2026](https://github.com/lando/core/releases/tag/v3.27.0)
 
