@@ -26,16 +26,18 @@ lando --clear
 test ! -e ~/.lando/cache/_.tasks.cache
 test ! -e ~/.lando/cache/lando-cache.compose.cache
 
-# Should regenerate the caches on lando
+# Should only regenerate the task cache on lando
 lando --clear
 lando || true
 cat ~/.lando/cache/_.tasks.cache
+test ! -e ~/.lando/cache/lando-cache.compose.cache
 
-# Should regenerate the caches on any --help before the help is displayed
+# Should regenerate the task cache on any --help before the help is displayed and the compose cache on exec
 lando --clear
 # NOTE(flo): Web is not here as the task bootstrapping runs before the app init, which gets compose services :/
 lando exec --help | grep service | grep choices | grep web2 | grep web3 | grep web4
 cat ~/.lando/cache/_.tasks.cache
+test ! -e ~/.lando/cache/lando-cache.compose.cache
 lando exec web -- echo 'Hello World' | grep 'Hello World'
 lando exec --help | grep service | grep choices | grep web | grep web2 | grep web3 | grep web4
 cat ~/.lando/cache/_.tasks.cache
