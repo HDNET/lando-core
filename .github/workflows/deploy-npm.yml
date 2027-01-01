@@ -65,7 +65,6 @@ jobs:
 
             echo "::notice title=Published $VERSION to $PACKAGE::This is a stable release published to the default 'latest' npm tag"
             echo "::notice title=Updated latest tag to $VERSION::The stable tag now points to $VERSION"
-            echo "::notice title=Updated edge tag to $VERSION::The edge tag now points to $VERSION"
           else
             npm publish --access public --tag edge --dry-run
             npm publish --access public --tag edge
