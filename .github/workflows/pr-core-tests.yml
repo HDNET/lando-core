@@ -37,6 +37,7 @@ jobs:
           - debug
           - envfile
           - entrypoint
+          - environment
           - events
           - excludes
           - exec
