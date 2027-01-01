@@ -324,6 +324,8 @@ tooling:
     cmd: "/app/vendor/bin/drush --root=/app/web"
 ```
 
+When you override a recipe's command, lists such as `cmd` and `examples` replace the recipe's list instead of being combined with it.
+
 Note that if your upstream tooling has interactive options you will need to either disable those options completely or set appropriate defaults to bypass them.
 
 ```yaml
@@ -340,6 +342,8 @@ tooling:
         default: none
 ```
 
+Leaving an individual option empty removes just that option, while leaving `options:` empty removes all of them.
+
 ## Disabling
 
 You can also use "tooling overrides" to disable any other predefined or upstream tooling by setting the command to a non-object value in your Lando file.
@@ -350,6 +354,15 @@ While any value will do, it's customary to use `disabled` as shown below:
 tooling:
   push: disabled
 ```
+
+Leaving the command empty also disables it, but Lando prints a warning when your app starts because an empty key is usually a mistake.
+
+```yml
+tooling:
+  push:
+```
+
+Use `disabled` instead of an empty value to keep it disabled without the warning.
 
 ## Directory Mapping
 

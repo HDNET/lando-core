@@ -1,11 +1,24 @@
 ## {{ UNRELEASED_VERSION }} - [{{ UNRELEASED_DATE }}]({{ UNRELEASED_LINK }})
 
+* Enabled `nativeSsh` by default in `ci` mode. Set `nativeSsh: false` or `LANDO_NATIVE_SSH=false` to keep host key checking off
+* Fixed commands that start with `node` and run through a shell, like `lando exec web -- "node --version"`, running the Lando binary instead of `node`
+* Fixed Traefik logging errors about missing certificates for Lando 4 services with `certs: false`
+
+## v3.27.0 - [December 19, 2026](https://github.com/lando/core/releases/tag/v3.27.0)
+
 * Added the Upsun plugin to default setup and bundled installations [#514](https://github.com/lando/core/pull/514)
 * Fixed duplicate recipe registration when both Upsun and Platform.sh are installed. Lando now prefers Upsun and still lets you remove the legacy plugin [#514](https://github.com/lando/core/pull/514)
 * Fixed synchronous command failures being masked by null output errors during setup [#520](https://github.com/lando/core/issues/520)
+* Fixed Lando printing raw Node.js stack traces when it fails before a command runs. Invalid Landofile YAML now shows the file, line and column, and the offending lines [#526](https://github.com/lando/core/pull/526)
 * Fixed Landofile tooling being overridden by cached per-directory tooling routes in multi-app recipes [#502](https://github.com/lando/core/issues/502)
 * Added `toolingRoutes` to recipe config so recipes can route tooling by directory, with each route command replacing the recipe command whole and Landofile tooling applied last [#502](https://github.com/lando/core/issues/502)
 * Fixed disabled tooling commands being built as broken tasks during app init [#502](https://github.com/lando/core/issues/502)
+* Fixed `lando setup` hanging forever on macOS in non-interactive mode. It now trusts the Lando CA system wide with passwordless `sudo`, which macOS allows without a GUI prompt, and stops with a pointer to `--skip-install-ca` if macOS still asks for approval [#517](https://github.com/lando/core/issues/517)
+* Fixed `lando setup` treating a Lando CA that macOS does not trust as installed [#517](https://github.com/lando/core/issues/517)
+* Stopped non-interactive `lando setup` from permanently changing the macOS authorization rule for certificate trust settings [#517](https://github.com/lando/core/issues/517)
+* Fixed Lando crashing when a Landofile tooling command, option, positional or example list is left empty. Empty commands are now disabled, with a warning on start [lando/lando#3759](https://github.com/lando/lando/issues/3759)
+* Fixed empty Landofile keys crashing Lando or wiping values set in other Landofiles. Outside `tooling`, an empty key now means the same as leaving it out [#529](https://github.com/lando/core/pull/529)
+* Fixed Landofile tooling overrides with lists, like `cmd` or `examples`, behaving differently before and after the first `lando start`. A list in your Landofile now replaces the recipe's list [#530](https://github.com/lando/core/pull/530)
 
 ## v3.26.9 - [August 20, 2026](https://github.com/lando/core/releases/tag/v3.26.9)
 
