@@ -71,6 +71,9 @@ curl -s -o /dev/null -I -w "%{http_code}" http://thiscouldbeanything-lando-proxy
 curl -s -o /dev/null -I -w "%{http_code}" http://wild.socouldthis.lando-proxy.lndo.site | grep 200
 curl -s -o /dev/null -I -w "%{http_code}" http://give.me.lots.lndo.site/more/subs | grep 200
 
+# Should handle wildcard entries over https
+curl -s -o /dev/null -Ik -w "%{http_code}" https://anything.more.web3.lndo.site | grep 200
+
 # Should handle object proxy format
 curl -s -o /dev/null -I -w "%{http_code}" http://web5.lndo.site | grep 200
 curl -s -o /dev/null -I -w "%{http_code}" http://object-format.lndo.site | grep 200
@@ -111,6 +114,9 @@ lando exec web4 -- env | grep LANDO_SERVICE_KEY | grep /certs/cert.key
 # Should succcesfully merge same-service same-hostname-pathname routes together correctly
 lando exec php -- curl -sI http://lando-proxy.lndo.site | grep -i "X-Lando-Merge" | grep picard
 lando exec php -- curl -sI http://lando-proxy.lndo.site | grep -i "X-Lando-Merge-Xo" | grep riker
+
+# Should route without warnings or errors of traefik
+if docker logs landoproxyhyperion5000gandalfedition_proxy_1 2>&1 | grep -E "level=(warn|error|fatal)"; then exit 1; fi
 
 # Should remove proxy entries when removed from the landofile and rebuild
 cp -rf .lando.yml .lando.old.yml
