@@ -15,7 +15,7 @@ lando plugin-add "@lando/core@file:../.."
 # Should be able to uninstall docker engine succesfully
 sudo apt-get remove docker-ce docker-ce-cli containerd.io
 sudo apt-get autoremove -y
-dpkg -l | grep docker-desktop || echo $? | grep 1
+if dpkg -l | grep -E "^ii +docker-ce "; then exit 1; fi
 
 # Should be able to run lando setup
 lando setup -y --skip-common-plugins
