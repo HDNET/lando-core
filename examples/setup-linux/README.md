@@ -23,9 +23,10 @@ lando setup -y --skip-common-plugins
 # Should have installed Docker Engine
 docker version
 docker info
+docker version --format '{{.Server.Version}}' | grep -Fx "$(lando config --path setup.buildEngine --format json | tr -d '"')"
 
 # Should have installed Docker Compose
-find ~/.lando/bin -type f -name 'docker-compose-v5*' -exec {} version \;
+"$HOME/.lando/bin/docker-compose-v$(lando config --path orchestratorVersion --format json | tr -d '"')" version | grep "v$(lando config --path orchestratorVersion --format json | tr -d '"')"
 
 # Should have created the Lando Development CA
 stat ~/.lando/certs/LandoCA.crt
